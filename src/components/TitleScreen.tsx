@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Music, Volume2, VolumeX, Play, Star, Crown, Swords } from 'lucide-react';
+import { Music, Volume2, VolumeX, Play, Star, Crown, Swords, Map as MapIcon } from 'lucide-react';
 import { CHARACTERS, type CharacterId, type OutfitId } from '../game/types';
 import { LEVELS } from '../game/levels';
 import { OutfitModal } from './OutfitModal';
+import { LevelSelectModal } from './LevelSelectModal';
 
 interface TitleScreenProps {
   activeCharacter: CharacterId;
@@ -48,11 +49,14 @@ export function TitleScreen({
   onToggleMusicMute,
 }: TitleScreenProps) {
   const [showOutfits, setShowOutfits] = useState(false);
+  const [showLevels, setShowLevels] = useState(false);
+  const currentLevel = LEVELS[levelIndex] ?? LEVELS[0];
+  const currentLevelStars = bestStars[levelIndex] ?? 0;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
       {/* Top Row: Bespoke SVG Title Lockup + Sound Button */}
-      <div className="relative flex w-full items-start justify-center">
+      <div className="relative flex w-full items-start justify-center pt-11 sm:pt-0">
         <div className="flex flex-col items-center text-center drop-shadow-[0_4px_14px_rgba(24,52,92,0.34)]">
           <svg
             viewBox="0 0 640 124"
@@ -175,11 +179,11 @@ export function TitleScreen({
       {/* Middle viewport kept 100% open so Gregorio & Gisselle shine in 3D! */}
       <div className="flex-1" />
 
-      {/* Bottom Compact Launch Dock (no backdrop-filter over WebGL!) */}
-      <div className="pointer-events-auto mx-auto flex w-full max-w-[1140px] flex-col items-center gap-2">
-        <div className="flex w-full flex-col items-center gap-2.5 rounded-3xl border-2 border-[#1f3557]/15 bg-[#fffbf2]/95 px-4 py-3 shadow-[0_12px_32px_rgba(24,52,92,0.24)] lg:flex-row lg:justify-between lg:gap-3 lg:px-5">
+      {/* Bottom Compact Launch Dock (keeps center wide open so Gregorio & Gisselle shine waving in 3D!) */}
+      <div className="pointer-events-auto mx-auto flex w-full max-w-[980px] flex-col items-center gap-2">
+        <div className="flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-[#1f3557]/15 bg-[#fffbf2]/94 px-3 py-2.5 shadow-[0_12px_32px_rgba(24,52,92,0.24)] sm:px-4 sm:py-3 lg:flex-row lg:justify-between lg:gap-3 lg:px-5">
           {/* Protagonist Switcher featuring the real attached portraits */}
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-center gap-2 lg:w-auto">
             {(['gregorio', 'gisselle'] as CharacterId[]).map((id) => {
               const char = CHARACTERS[id];
               const selected = activeCharacter === id;
@@ -188,14 +192,14 @@ export function TitleScreen({
                   key={id}
                   type="button"
                   onClick={() => onSelectCharacter(id)}
-                  className={`flex items-center gap-2 rounded-2xl border-2 px-2 py-1.5 transition-all ${
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 transition-all lg:flex-initial ${
                     selected
-                      ? 'scale-[1.03] border-[#1f3557] bg-[#fff0c2] text-[#1f3557] shadow-sm'
+                      ? 'scale-[1.02] border-[#1f3557] bg-[#fff0c2] text-[#1f3557] shadow-sm'
                       : 'border-[#1f3557]/15 bg-white text-[#4b5d78] hover:border-[#1f3557]/40'
                   }`}
                 >
                   <div
-                    className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2"
+                    className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 sm:h-9 sm:w-9"
                     style={{
                       borderColor: selected ? char.accentColor : 'rgba(31,53,87,0.2)',
                       backgroundColor: id === 'gregorio' ? '#f9dec4' : '#bfe3f7',
@@ -216,70 +220,53 @@ export function TitleScreen({
             })}
           </div>
 
-          {/* Level Selector Grid (17 levels, crown marks all 8 boss arenas: 3, 5, 7, 9, 11, 13, 15, 17!) */}
-          <div className="grid grid-cols-6 gap-1 sm:grid-cols-9">
-            {LEVELS.map((lvl, idx) => {
-              const active = levelIndex === idx;
-              const stars = bestStars[idx] ?? 0;
-              const isBoss = Boolean(lvl.boss);
-              return (
-                <button
-                  key={lvl.id}
-                  type="button"
-                  onClick={() => onSelectLevel(idx)}
-                  title={`${lvl.id}. ${lvl.name}${isBoss ? ` (Jefe: ${lvl.boss?.name})` : ''}`}
-                  className={`flex flex-col items-center rounded-xl border-2 px-1.5 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'border-[#1f3557] bg-[#2f6fb3] text-white'
-                      : isBoss
-                        ? 'border-[#d4971c]/45 bg-[#fff3cf] text-[#5c3d04] hover:bg-[#ffe8a6]'
-                        : 'border-[#1f3557]/12 bg-[#f3ede0] text-[#324663] hover:bg-[#e7decb]'
-                  }`}
-                >
-                  <span className="font-display flex items-center gap-0.5 text-[11px] font-semibold leading-tight">
-                    <span>N{lvl.id}</span>
-                    {isBoss && (
-                      <Crown
-                        className={`h-2.5 w-2.5 ${
-                          active ? 'fill-[#ffd147] text-[#ffd147]' : 'fill-[#e09d12] text-[#a36c05]'
-                        }`}
-                      />
-                    )}
-                  </span>
-                  <div className="mt-0.5 flex items-center gap-0.5">
-                    {[1, 2, 3].map((n) => (
-                      <Star
-                        key={n}
-                        className={`h-2 w-2 ${
-                          n <= stars
-                            ? 'fill-[#ffd147] text-[#ffd147]'
-                            : active
-                              ? 'text-white/35'
-                              : 'text-[#1f3557]/20'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {/* Compact Action Row: Niveles, Trajes, Jefes, and Primary Jugar CTA */}
+          <div className="grid w-full grid-cols-4 items-center gap-1.5 sm:flex sm:w-auto sm:justify-center sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setShowLevels(true)}
+              title={`Nivel ${currentLevel.id}: ${currentLevel.name} (toca para elegir)`}
+              className={`font-display flex flex-col items-center justify-center rounded-2xl border-2 px-2 py-1.5 text-xs font-bold transition-transform hover:-translate-y-0.5 active:translate-y-0.5 whitespace-nowrap sm:px-3.5 ${
+                currentLevel.boss
+                  ? 'border-[#d4971c]/55 bg-[#fff3cf] text-[#5c3d04] hover:bg-[#ffe8a6]'
+                  : 'border-[#1f3557]/20 bg-[#e6f2ff] text-[#1f3557] hover:bg-[#d6eaff]'
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                {currentLevel.boss ? (
+                  <Crown className="h-3.5 w-3.5 fill-[#e09d12] text-[#a36c05]" />
+                ) : (
+                  <MapIcon className="h-3.5 w-3.5 text-[#2f6fb3]" />
+                )}
+                <span>N{currentLevel.id}</span>
+              </span>
+              <span className="flex items-center gap-0.5 text-[10px] font-bold opacity-85">
+                {[1, 2, 3].map((n) => (
+                  <Star
+                    key={n}
+                    className={`h-2.5 w-2.5 ${
+                      n <= currentLevelStars
+                        ? 'fill-[#ffd147] text-[#b37b0c]'
+                        : 'text-[#1f3557]/25'
+                    }`}
+                  />
+                ))}
+              </span>
+            </button>
 
-          {/* Actions: Coronas, Sala de Jefes, and Primary Start CTA */}
-          <div className="flex w-full items-center justify-center gap-2 sm:w-auto">
             <button
               type="button"
               onClick={() => setShowOutfits(true)}
               title="Coronas y Trajes desbloqueables"
-              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#1f3557]/25 bg-[#fff0c2] px-3 py-1.5 text-xs font-bold text-[#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ffe599] active:translate-y-0.5 whitespace-nowrap shrink-0"
+              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#1f3557]/25 bg-[#fff0c2] px-2 py-1.5 text-xs font-bold text-[#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ffe599] active:translate-y-0.5 whitespace-nowrap sm:px-3"
             >
               <span className="flex items-center gap-1">
                 <Crown className="h-3.5 w-3.5 fill-[#e09d12] text-[#9e6208]" />
-                Trajes
+                <span>Trajes</span>
               </span>
               <span className="flex items-center gap-0.5 text-[10px] font-bold text-[#7c5307]">
                 <Star className="h-2.5 w-2.5 fill-[#ffd147] text-[#b37b0c]" />
-                {totalStars}/51
+                {totalStars}/{LEVELS.length * 3}
               </span>
             </button>
 
@@ -287,11 +274,11 @@ export function TitleScreen({
               type="button"
               onClick={onStartBossRush}
               title="Sala de Jefes: vence a los 8 reyes seguidos"
-              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#431f59] bg-[#6d3fd1] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_3px_0_#311445] transition-transform hover:-translate-y-0.5 hover:bg-[#7d4ee0] active:translate-y-0.5 whitespace-nowrap shrink-0"
+              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#431f59] bg-[#6d3fd1] px-2 py-1.5 text-xs font-bold text-white shadow-[0_3px_0_#311445] transition-transform hover:-translate-y-0.5 hover:bg-[#7d4ee0] active:translate-y-0.5 whitespace-nowrap sm:px-3.5"
             >
               <span className="flex items-center gap-1">
                 <Swords className="h-3.5 w-3.5" />
-                Jefes
+                <span>Jefes</span>
               </span>
               <span className="text-[10px] font-semibold text-[#ffe899]">
                 {bestBossRushTime !== null ? formatTimeShort(bestBossRushTime) : '8 Reyes'}
@@ -301,19 +288,29 @@ export function TitleScreen({
             <button
               type="button"
               onClick={onStart}
-              className="font-display flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#1f3557] bg-[#f4604a] px-6 py-3 text-base font-bold text-white shadow-[0_4px_0_#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ff6d56] active:translate-y-0.5 active:shadow-[0_1px_0_#1f3557] sm:flex-initial whitespace-nowrap shrink-0"
+              className="font-display flex items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1f3557] bg-[#f4604a] px-3 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ff6d56] active:translate-y-0.5 active:shadow-[0_1px_0_#1f3557] whitespace-nowrap sm:gap-2 sm:px-6 sm:py-3 sm:text-base"
             >
-              <Play className="h-5 w-5 fill-white" />
+              <Play className="h-4 w-4 fill-white sm:h-5 sm:w-5" />
               <span>Jugar</span>
             </button>
           </div>
         </div>
 
-        {/* Single flat control hint line */}
-        <p className="rounded-full bg-[#1f3557]/80 px-4 py-1 text-xs font-semibold tracking-wide text-[#fff8e6]">
+        {/* Single flat control hint line (desktop only so phones stay extra clean) */}
+        <p className="hidden rounded-full bg-[#1f3557]/80 px-4 py-1 text-xs font-semibold tracking-wide text-[#fff8e6] sm:block">
           WASD Mover · Espacio Saltar ×2 · Shift Esquivar · C Cambiar · Esc Pausa
         </p>
       </div>
+
+      {showLevels && (
+        <LevelSelectModal
+          levelIndex={levelIndex}
+          bestStars={bestStars}
+          totalStars={totalStars}
+          onSelect={onSelectLevel}
+          onClose={() => setShowLevels(false)}
+        />
+      )}
 
       {showOutfits && (
         <OutfitModal
