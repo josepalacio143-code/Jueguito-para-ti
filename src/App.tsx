@@ -20,12 +20,25 @@ const INITIAL_HUD: HudSnapshot = {
   elapsed: 0,
   combo: 0,
   muted: false,
+  musicMuted: false,
   progress: 0,
   dashReady: true,
   starsEarned: 0,
   bestScores: Array(LEVELS.length).fill(0),
   bestStars: Array(LEVELS.length).fill(0),
+  totalStars: 0,
   unlockedLevels: LEVELS.length,
+  selectedOutfit: 'classic',
+  selectedOutfitGregorio: 'classic',
+  selectedOutfitGisselle: 'classic',
+  powerUps: { shield: false, magnetTimer: 0, tripleJumpTimer: 0 },
+  bossRush: false,
+  bossRushIndex: 0,
+  bossRushTotal: 8,
+  bossRushElapsed: 0,
+  bossRushNewRecord: false,
+  bestBossRushTime: null,
+  bossRushWins: 0,
   lastBonkToast: '',
 };
 
@@ -67,11 +80,19 @@ export default function App() {
           activeCharacter={hud.activeCharacter}
           levelIndex={hud.levelIndex}
           bestStars={hud.bestStars}
+          totalStars={hud.totalStars}
+          selectedOutfitGregorio={hud.selectedOutfitGregorio}
+          selectedOutfitGisselle={hud.selectedOutfitGisselle}
+          bestBossRushTime={hud.bestBossRushTime}
           muted={hud.muted}
+          musicMuted={hud.musicMuted}
           onSelectCharacter={handleSelectCharacter}
           onSelectLevel={handleSelectLevel}
+          onSelectOutfit={(id, targetChar) => engineRef.current?.selectOutfit(id, targetChar)}
           onStart={() => engineRef.current?.startGame()}
+          onStartBossRush={() => engineRef.current?.startBossRush()}
           onToggleMute={() => engineRef.current?.toggleMute()}
+          onToggleMusicMute={() => engineRef.current?.toggleMusicMute()}
         />
       )}
 
@@ -81,6 +102,7 @@ export default function App() {
           onSwitchCharacter={() => engineRef.current?.switchCharacter()}
           onTogglePause={() => engineRef.current?.togglePause()}
           onToggleMute={() => engineRef.current?.toggleMute()}
+          onToggleMusicMute={() => engineRef.current?.toggleMusicMute()}
           onTouchMove={(x, z) => engineRef.current?.setTouchMove(x, z)}
           onTouchJump={() => engineRef.current?.triggerTouchJump()}
           onTouchDash={() => engineRef.current?.triggerDash()}
@@ -93,6 +115,8 @@ export default function App() {
         onRestart={() => engineRef.current?.restartLevel()}
         onNextLevel={() => engineRef.current?.nextLevel()}
         onTitle={() => engineRef.current?.returnToTitle()}
+        onToggleMute={() => engineRef.current?.toggleMute()}
+        onToggleMusicMute={() => engineRef.current?.toggleMusicMute()}
       />
     </div>
   );

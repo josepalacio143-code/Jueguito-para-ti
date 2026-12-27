@@ -9,12 +9,14 @@ import type {
   ChickenDef,
   CoinDef,
   CrabDef,
+  EvilChickenDef,
   FrogDef,
   GolemDef,
   HeartDef,
   LevelDef,
   PendulumDef,
   PlatformDef,
+  PowerUpDef,
   SpikeBlockDef,
   SpringDef,
   WindmillDef,
@@ -67,6 +69,15 @@ export interface HeartRuntime {
   mesh: THREE.Group;
   collected: boolean;
   baseY: number;
+}
+
+export interface PowerUpBoxRuntime {
+  def: PowerUpDef;
+  mesh: THREE.Group;
+  ring: THREE.Mesh;
+  opened: boolean;
+  baseY: number;
+  phase: number;
 }
 
 export interface CheckpointRuntime {
@@ -139,6 +150,20 @@ export interface ChickenRuntime {
   hopTimer: number;
   cluckCooldown: number;
   angle: number;
+  phase: number;
+}
+
+export interface EvilChickenRuntime {
+  def: EvilChickenDef;
+  group: THREE.Group;
+  bodyGroup: THREE.Group;
+  leftWing: THREE.Group;
+  rightWing: THREE.Group;
+  eyeMat: THREE.MeshStandardMaterial;
+  x: number;
+  y: number;
+  z: number;
+  alive: boolean;
   phase: number;
 }
 
@@ -285,12 +310,14 @@ export interface BuiltWorld {
   fences: FenceBox[];
   coins: CoinRuntime[];
   hearts: HeartRuntime[];
+  powerUpBoxes: PowerUpBoxRuntime[];
   checkpoints: CheckpointRuntime[];
   springs: SpringRuntime[];
   beetles: BeetleRuntime[];
   frogs: FrogRuntime[];
   wolves: WolfRuntime[];
   chickens: ChickenRuntime[];
+  evilChickens: EvilChickenRuntime[];
   bees: BeeRuntime[];
   crabs: CrabRuntime[];
   golems: GolemRuntime[];
@@ -866,6 +893,95 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     hg.add(mesh, halo);
     group.add(hg);
     return { def, mesh: hg, collected: false, baseY: def.y };
+  });
+
+  // --- MYSTERY POWER-UP BOXES (shield / magnet / tripleJump) ---
+  const createQuestionTexture = (bgHex: string, borderHex: string): THREE.CanvasTexture => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, 114, 114);
+    // Corner rivets
+    ctx.fillStyle = '#fff5cc';
+    for (const [rx, ry] of [
+      [22, 22],
+      [106, 22],
+      [22, 106],
+      [106, 106],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fffdf2';
+    ctx.strokeStyle = '#1f3557';
+    ctx.lineWidth = 8;
+    ctx.font = 'bold 78px Fredoka, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText('?', 64, 68);
+    ctx.fillText('?', 64, 68);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const qTextures: THREE.CanvasTexture[] = [];
+  const boxGeoPU = trackGeo(new THREE.BoxGeometry(0.92, 0.92, 0.92));
+  const powerUpTexCache = new Map<string, THREE.MeshStandardMaterial>();
+  const getBoxMat = (kind: PowerUpDef['kind']): THREE.MeshStandardMaterial => {
+    const existing = powerUpTexCache.get(kind);
+    if (existing) return existing;
+    const [bg, border, emissive] =
+      kind === 'shield'
+        ? ['#2db6e8', '#155e7a', 0x0e6e94]
+        : kind === 'magnet'
+          ? ['#f5b42a', '#9c6209', 0x805100]
+          : ['#9d5cf6', '#4c1d95', 0x54229e];
+    const tex = createQuestionTexture(bg, border);
+    qTextures.push(tex);
+    const mat = trackMat(
+      new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.34,
+        metalness: 0.16,
+        emissive,
+        emissiveIntensity: 0.25,
+      })
+    );
+    powerUpTexCache.set(kind, mat);
+    return mat;
+  };
+  const powerUpBoxes: PowerUpBoxRuntime[] = (level.powerUps ?? []).map((def, idx) => {
+    const pg = new THREE.Group();
+    const baseY = def.y + 0.85;
+    pg.position.set(def.x, baseY, def.z);
+    const cube = new THREE.Mesh(boxGeoPU, getBoxMat(def.kind));
+    cube.castShadow = true;
+    pg.add(cube);
+    const ringColor =
+      def.kind === 'shield' ? 0x38d9ff : def.kind === 'magnet' ? 0xffd147 : 0xd966ff;
+    const ring = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.66, 0.045, 8, 24)),
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          color: ringColor,
+          emissive: ringColor,
+          emissiveIntensity: 0.75,
+          roughness: 0.2,
+          metalness: 0.5,
+        })
+      )
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -0.52;
+    pg.add(ring);
+    group.add(pg);
+    return { def, mesh: pg, ring, opened: false, baseY, phase: idx * 1.1 };
   });
 
   // --- CHECKPOINTS ---
@@ -1457,6 +1573,141 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     };
   });
 
+  // --- EVIL CHICKENS (Gallinas Malvadas: jet-black feathers + glowing yellow eyes, 1 stomp!) ---
+  const evilFeatherMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x1b1c22, roughness: 0.56, metalness: 0.14 })
+  );
+  const evilWingMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x2a2b34, roughness: 0.62, metalness: 0.12 })
+  );
+  const evilBeakMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xff6b24, roughness: 0.36 })
+  );
+  const evilCombMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.42 })
+  );
+
+  const evilChickens: EvilChickenRuntime[] = (level.evilChickens ?? []).map((def) => {
+    const cg = new THREE.Group();
+    cg.position.set(def.x, def.y, def.z);
+    const bodyGroup = new THREE.Group();
+    cg.add(bodyGroup);
+
+    const eyeMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffe433,
+        emissive: 0xffc800,
+        emissiveIntensity: 1.05,
+        roughness: 0.16,
+      })
+    );
+
+    // Slightly larger, puffed-up grumpy black body
+    const body = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.38, 16, 12)), evilFeatherMat);
+    body.scale.set(0.98, 0.94, 1.2);
+    body.position.set(0, 0.38, 0);
+    body.castShadow = true;
+    bodyGroup.add(body);
+
+    // Sleek dark head
+    const head = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.25, 14, 12)), evilFeatherMat);
+    head.position.set(0, 0.7, 0.18);
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    // Jagged crimson angry comb
+    for (const [cz, cy, cr] of [
+      [0.27, 0.95, 0.068],
+      [0.18, 0.99, 0.08],
+      [0.08, 0.94, 0.065],
+    ]) {
+      const comb = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(cr, cr * 2.4, 6)), evilCombMat);
+      comb.position.set(0, cy, cz);
+      bodyGroup.add(comb);
+    }
+
+    // Sharp glowing yellow eyes + angled furious brows
+    for (const side of [-1, 1] as const) {
+      const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.062, 10, 8)), eyeMat);
+      eye.scale.set(1.15, 0.92, 0.78);
+      eye.position.set(side * 0.125, 0.72, 0.375);
+      bodyGroup.add(eye);
+      const slit = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.018, 0.065, 0.025)), pupilMat);
+      slit.position.set(side * 0.125, 0.72, 0.422);
+      bodyGroup.add(slit);
+      const brow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 0.038, 0.055)), evilCombMat);
+      brow.position.set(side * 0.125, 0.8, 0.39);
+      brow.rotation.z = side * 0.38;
+      bodyGroup.add(brow);
+    }
+
+    // Sharp fiery orange beak & crimson wattle
+    const beak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.085, 0.23, 6)), evilBeakMat);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.67, 0.47);
+    bodyGroup.add(beak);
+
+    const wattle = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.05, 8, 8)), evilCombMat);
+    wattle.scale.set(0.75, 1.3, 0.8);
+    wattle.position.set(0, 0.57, 0.39);
+    bodyGroup.add(wattle);
+
+    // Flapping dark wings
+    const leftWing = new THREE.Group();
+    leftWing.position.set(-0.32, 0.43, 0);
+    const lWingMesh = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.22, 10, 8)), evilWingMat);
+    lWingMesh.scale.set(0.38, 0.78, 1.2);
+    lWingMesh.position.set(-0.05, -0.05, -0.02);
+    leftWing.add(lWingMesh);
+    bodyGroup.add(leftWing);
+
+    const rightWing = new THREE.Group();
+    rightWing.position.set(0.32, 0.43, 0);
+    const rWingMesh = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.22, 10, 8)), evilWingMat);
+    rWingMesh.scale.set(0.38, 0.78, 1.2);
+    rWingMesh.position.set(0.05, -0.05, -0.02);
+    rightWing.add(rWingMesh);
+    bodyGroup.add(rightWing);
+
+    // Spiky dark tail feathers
+    for (const [rx, ry, ang] of [
+      [-0.1, 0.56, 0.38],
+      [0, 0.6, 0],
+      [0.1, 0.56, -0.38],
+    ]) {
+      const feather = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.095, 0.32, 6)), evilWingMat);
+      feather.position.set(rx, ry, -0.4);
+      feather.rotation.x = -0.68;
+      feather.rotation.z = ang;
+      bodyGroup.add(feather);
+    }
+
+    // Dark orange claws & legs
+    for (const side of [-1, 1] as const) {
+      const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.026, 0.024, 0.19, 6)), evilBeakMat);
+      leg.position.set(side * 0.12, 0.095, 0.01);
+      cg.add(leg);
+      const foot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.11, 0.028, 0.16)), evilBeakMat);
+      foot.position.set(side * 0.12, 0.014, 0.06);
+      cg.add(foot);
+    }
+
+    group.add(cg);
+    return {
+      def,
+      group: cg,
+      bodyGroup,
+      leftWing,
+      rightWing,
+      eyeMat,
+      x: def.x,
+      y: def.y,
+      z: def.z,
+      alive: true,
+      phase: def.phase ?? 0,
+    };
+  });
+
   // --- CRYSTAL GOLEMS (Level 4 new villain: fist-slam shockwave + 2-stomp crystal crown!) ---
   const mossMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x4b9459, roughness: 0.85 })
@@ -1559,8 +1810,8 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
         opacity: 0.75,
         side: THREE.DoubleSide,
         depthWrite: false,
-      }) as unknown as THREE.MeshStandardMaterial
-    ) as unknown as THREE.MeshBasicMaterial;
+      })
+    );
     const shockRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(0.75, 1.0, 32)), shockRingMat);
     shockRing.rotation.x = -Math.PI / 2;
     shockRing.position.y = 0.12;
@@ -1770,7 +2021,7 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     };
   });
 
-  // --- BOSSES: 5 UNIQUE ROYAL KINGS (Levels 3, 5, 7, 9, and Final Dragon on Level 10!) ---
+  // --- BOSSES: 8 UNIQUE ROYAL KINGS (Levels 3, 5, 7, 9, 11, 13, 15, and Final Dragon on Level 17!) ---
   let boss: BossRuntime | null = null;
   if (level.boss) {
     const bd = level.boss;
@@ -1962,8 +2213,338 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
       }
 
       crownMesh = addRoyalCrown(bodyGroup, 2.26, 0.16, 1.12);
+    } else if (kind === 'bee_queen') {
+      // LEVEL 7: REINA ABEJA (Majestic hovering royal queen bee with honey orbs & golden wings!)
+      bodyMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xffc824, roughness: 0.28, metalness: 0.18 })
+      );
+      const stripeMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0x241c24, roughness: 0.48, metalness: 0.15 })
+      );
+      const wingMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xfff5c2,
+          emissive: 0xffc842,
+          emissiveIntensity: 0.22,
+          roughness: 0.12,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+        })
+      );
+      eyeMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xff6b24, emissive: 0xff4500, emissiveIntensity: 0.95 })
+      );
+      shockColor = 0xffcf33;
+      orbColor = 0xffb319;
+      hitRadius = 1.9;
+      stompHeight = 1.65;
+      defeatScore = 1200;
+
+      // Striped royal abdomen + thorax
+      const thorax = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.95, 22, 16)), bodyMat);
+      thorax.scale.set(1.02, 0.95, 1.25);
+      thorax.position.set(0, 1.55, 0.18);
+      thorax.castShadow = true;
+      bodyGroup.add(thorax);
+
+      const abdomen = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.88, 20, 14)), bodyMat);
+      abdomen.scale.set(0.94, 0.88, 1.38);
+      abdomen.position.set(0, 1.4, -0.92);
+      abdomen.castShadow = true;
+      bodyGroup.add(abdomen);
+
+      for (const sz of [-0.45, -0.92, -1.35]) {
+        const band = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.76, 0.14, 8, 22)), stripeMat);
+        band.position.set(0, 1.42, sz);
+        band.scale.set(1.0, 0.92, 0.8);
+        bodyGroup.add(band);
+      }
+
+      // Royal velvet collar + sharp golden stinger
+      const collar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.72, 0.15, 10, 20)), royalCapeMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 1.88, 0.52);
+      bodyGroup.add(collar);
+
+      const stinger = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.24, 0.95, 8)), stripeMat);
+      stinger.rotation.x = -Math.PI * 0.52;
+      stinger.position.set(0, 1.26, -2.02);
+      bodyGroup.add(stinger);
+
+      // Regal head + antennae + blazing amber eyes
+      const head = new THREE.Group();
+      head.position.set(0, 2.02, 1.05);
+      bodyGroup.add(head);
+      const cranium = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.58, 18, 14)), stripeMat);
+      cranium.scale.set(1.06, 0.95, 1.0);
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      for (const side of [-1, 1] as const) {
+        const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.2, 12, 10)), eyeMat);
+        eye.position.set(side * 0.28, 0.08, 0.44);
+        head.add(eye);
+        const brow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.08, 0.1)), bodyMat);
+        brow.position.set(side * 0.28, 0.26, 0.48);
+        brow.rotation.z = side * 0.34;
+        head.add(brow);
+        const ant = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.032, 0.04, 0.55, 6)), stripeMat);
+        ant.position.set(side * 0.24, 0.62, 0.24);
+        ant.rotation.x = 0.45;
+        ant.rotation.z = side * -0.26;
+        head.add(ant);
+        const antTip = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.075, 8, 8)), bossGoldMat);
+        antTip.position.set(side * 0.32, 0.85, 0.36);
+        head.add(antTip);
+      }
+
+      const buildQueenWing = (side: -1 | 1): THREE.Group => {
+        const wg = new THREE.Group();
+        wg.position.set(side * 0.62, 2.25, -0.1);
+        const main = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.86, 14, 10)), wingMat);
+        main.scale.set(1.38, 0.08, 0.72);
+        main.position.set(side * 0.92, 0.12, -0.1);
+        wg.add(main);
+        const sub = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.55, 12, 8)), wingMat);
+        sub.scale.set(1.15, 0.08, 0.58);
+        sub.position.set(side * 0.68, -0.05, -0.62);
+        wg.add(sub);
+        return wg;
+      };
+      leftWing = buildQueenWing(-1);
+      rightWing = buildQueenWing(1);
+      bodyGroup.add(leftWing, rightWing);
+
+      crownMesh = addRoyalCrown(head, 0.72, 0.02, 1.05);
+    } else if (kind === 'crab_king') {
+      // LEVEL 9: REY CANGREJO (Giant armored coral-crimson king crab with massive snapping claws!)
+      bodyMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xe64535, roughness: 0.28, metalness: 0.22 })
+      );
+      const bellyMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xffd7b0, roughness: 0.58 })
+      );
+      eyeMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xffe44d, emissive: 0xff9f1a, emissiveIntensity: 0.85 })
+      );
+      shockColor = 0xff6b4a;
+      orbColor = 0xff5a3d;
+      hitRadius = 2.02;
+      stompHeight = 1.42;
+      defeatScore = 1300;
+
+      const shell = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.28, 22, 16)), bodyMat);
+      shell.scale.set(1.3, 0.78, 0.98);
+      shell.position.set(0, 1.02, 0);
+      shell.castShadow = true;
+      bodyGroup.add(shell);
+
+      const under = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.1, 18, 12)), bellyMat);
+      under.scale.set(1.2, 0.48, 0.9);
+      under.position.set(0, 0.62, 0.12);
+      bodyGroup.add(under);
+
+      const goldRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.25, 0.1, 10, 26)), bossGoldMat);
+      goldRim.rotation.x = Math.PI / 2;
+      goldRim.scale.set(1.22, 0.95, 1);
+      goldRim.position.set(0, 0.92, 0);
+      bodyGroup.add(goldRim);
+
+      // Tall angry eyestalks
+      for (const side of [-1, 1] as const) {
+        const stalk = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.1, 0.12, 0.66, 8)), bodyMat);
+        stalk.position.set(side * 0.56, 1.72, 0.58);
+        bodyGroup.add(stalk);
+        const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.24, 12, 10)), eyeMat);
+        eye.position.set(side * 0.56, 2.08, 0.62);
+        bodyGroup.add(eye);
+        const pupil = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.11, 8, 8)), pupilMat);
+        pupil.position.set(side * 0.56, 2.08, 0.82);
+        bodyGroup.add(pupil);
+      }
+
+      // Massive articulated snapping claws (controlled via leftArm/rightArm!)
+      const buildKingClaw = (side: -1 | 1): THREE.Group => {
+        const arm = new THREE.Group();
+        arm.position.set(side * 1.56, 1.02, 0.48);
+        const joint = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.36, 12, 10)), bodyMat);
+        arm.add(joint);
+        const bridge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.46, 0.36, 0.85)), bodyMat);
+        bridge.position.set(side * 0.12, 0.08, 0.42);
+        bridge.castShadow = true;
+        arm.add(bridge);
+        const upper = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.56, 14, 12)), bodyMat);
+        upper.scale.set(0.88, 0.65, 1.28);
+        upper.position.set(side * 0.16, 0.24, 0.98);
+        upper.castShadow = true;
+        arm.add(upper);
+        const lower = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.24, 0.72)), bellyMat);
+        lower.position.set(side * 0.16, -0.14, 0.96);
+        arm.add(lower);
+        const goldBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.32, 0.055, 8, 16)), bossGoldMat);
+        goldBand.position.set(side * 0.12, 0.08, 0.56);
+        arm.add(goldBand);
+        return arm;
+      };
+      leftArm = buildKingClaw(-1);
+      rightArm = buildKingClaw(1);
+      bodyGroup.add(leftArm, rightArm);
+
+      // 6 heavy armored side legs
+      for (const side of [-1, 1] as const) {
+        for (const lz of [-0.55, 0, 0.55]) {
+          const lp = new THREE.Group();
+          lp.position.set(side * 1.48, 0.62, lz);
+          const leg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.68, 0.22, 0.22)), bodyMat);
+          leg.position.set(side * 0.24, -0.22, 0);
+          leg.rotation.z = side * -0.58;
+          leg.castShadow = true;
+          lp.add(leg);
+          bodyGroup.add(lp);
+          legs.push(lp);
+        }
+      }
+
+      crownMesh = addRoyalCrown(bodyGroup, 2.08, 0.1, 1.22);
+    } else if (kind === 'chicken_king') {
+      // LEVEL 11: REY GALLINA (Giant jet-black evil rooster king with blazing yellow eyes & crimson crown-comb!)
+      bodyMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0x1b1c24, roughness: 0.52, metalness: 0.16 })
+      );
+      const wingMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0x2f313f, roughness: 0.58, metalness: 0.12 })
+      );
+      const beakMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xff9b21, roughness: 0.34 })
+      );
+      const combMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xe62b3b, roughness: 0.38 })
+      );
+      eyeMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xffe433,
+          emissive: 0xffc800,
+          emissiveIntensity: 1.2,
+          roughness: 0.14,
+        })
+      );
+      shockColor = 0xffd02b;
+      orbColor = 0xffc419;
+      hitRadius = 1.98;
+      stompHeight = 1.62;
+      defeatScore = 1400;
+
+      // Plump imposing black rooster body
+      const body = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.16, 22, 18)), bodyMat);
+      body.scale.set(1.02, 1.0, 1.18);
+      body.position.set(0, 1.38, 0);
+      body.castShadow = true;
+      bodyGroup.add(body);
+
+      // Regal crimson cape draped behind
+      const cape = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(0.7, 1.3, 1.48, 14, 1, true, Math.PI * 0.65, Math.PI * 0.7)),
+        royalCapeMat
+      );
+      cape.position.set(0, 1.46, -0.35);
+      cape.rotation.x = 0.42;
+      bodyGroup.add(cape);
+
+      // Fierce head group
+      const head = new THREE.Group();
+      head.position.set(0, 2.38, 0.52);
+      bodyGroup.add(head);
+
+      const cranium = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.7, 18, 14)), bodyMat);
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      // Tall jagged crimson comb fanning cleanly behind the golden crown (zero clipping)
+      for (const [cz, cy, cr, rotX] of [
+        [-0.36, 0.62, 0.15, -0.22],
+        [-0.54, 0.45, 0.14, -0.52],
+        [-0.64, 0.24, 0.12, -0.82],
+      ]) {
+        const comb = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(cr, cr * 2.4, 6)), combMat);
+        comb.position.set(0, cy, cz);
+        comb.rotation.x = rotX;
+        head.add(comb);
+      }
+
+      // Glowing furious yellow eyes + crimson brows
+      for (const side of [-1, 1] as const) {
+        const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.18, 12, 10)), eyeMat);
+        eye.scale.set(1.15, 0.9, 0.75);
+        eye.position.set(side * 0.34, 0.08, 0.56);
+        head.add(eye);
+        const slit = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.18, 0.06)), pupilMat);
+        slit.position.set(side * 0.34, 0.08, 0.68);
+        head.add(slit);
+        const brow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.09, 0.12)), combMat);
+        brow.position.set(side * 0.34, 0.28, 0.58);
+        brow.rotation.z = side * 0.38;
+        head.add(brow);
+      }
+
+      // Giant sharp beak & crimson wattle
+      const beak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.24, 0.66, 6)), beakMat);
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, -0.06, 0.86);
+      head.add(beak);
+      const wattle = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.15, 10, 8)), combMat);
+      wattle.scale.set(0.75, 1.35, 0.82);
+      wattle.position.set(0, -0.34, 0.66);
+      head.add(wattle);
+
+      // Giant flapping black wings
+      const buildRoosterWing = (side: -1 | 1): THREE.Group => {
+        const wg = new THREE.Group();
+        wg.position.set(side * 1.0, 1.56, -0.05);
+        const wm = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.72, 14, 10)), wingMat);
+        wm.scale.set(0.45, 0.85, 1.3);
+        wm.position.set(side * 0.22, -0.18, -0.08);
+        wm.castShadow = true;
+        wg.add(wm);
+        return wg;
+      };
+      leftWing = buildRoosterWing(-1);
+      rightWing = buildRoosterWing(1);
+      bodyGroup.add(leftWing, rightWing);
+
+      // Spiky giant tail fan
+      tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 1.62, -1.12);
+      for (const [rx, ry, ang] of [
+        [-0.36, 0.42, 0.42],
+        [0, 0.62, 0],
+        [0.36, 0.42, -0.42],
+      ]) {
+        const f = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.28, 1.15, 7)), wingMat);
+        f.position.set(rx, ry, -0.25);
+        f.rotation.x = -0.62;
+        f.rotation.z = ang;
+        tailPivot.add(f);
+      }
+      bodyGroup.add(tailPivot);
+
+      // Sturdy clawed orange legs
+      for (const side of [-1, 1] as const) {
+        const lp = new THREE.Group();
+        lp.position.set(side * 0.42, 0.62, 0.08);
+        const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.11, 0.1, 0.56, 8)), beakMat);
+        leg.position.y = -0.24;
+        lp.add(leg);
+        const foot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.12, 0.58)), beakMat);
+        foot.position.set(0, -0.54, 0.16);
+        lp.add(foot);
+        bodyGroup.add(lp);
+        legs.push(lp);
+      }
+
+      crownMesh = addRoyalCrown(head, 0.74, 0.14, 0.88);
     } else if (kind === 'wolf_king') {
-      // LEVEL 7: REY LOBO / LEVEL 10: REY LOBO SUPREMO (stronger: true -> larger obsidian-crimson alpha!)
+      // LEVEL 15: REY LOBO / REY LOBO SUPREMO (stronger: true -> larger obsidian-crimson alpha!)
       const isSupreme = Boolean(bd.stronger);
       bodyMat = trackMat(
         new THREE.MeshStandardMaterial({
@@ -2064,7 +2645,7 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
         bodyGroup.scale.setScalar(1.12);
       }
     } else if (kind === 'golem_king') {
-      // LEVEL 9: REY GÓLEM (Colossal amethyst-cyan crystal titan with giant slam fists!)
+      // LEVEL 13: REY GÓLEM (Colossal amethyst-cyan crystal titan with giant slam fists!)
       bodyMat = trackMat(
         new THREE.MeshStandardMaterial({ color: 0x4b426b, roughness: 0.7, metalness: 0.2 })
       );
@@ -2138,7 +2719,7 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
 
       crownMesh = addRoyalCrown(bodyGroup, 3.22, 0.08, 1.2);
     } else {
-      // LEVEL 10 FINAL BOSS: REY DRAGÓN DE LAS NUBES
+      // LEVEL 17 FINAL BOSS: REY DRAGÓN DE LAS NUBES
       const bellyMat = trackMat(
         new THREE.MeshStandardMaterial({ color: 0xf7cf6c, roughness: 0.48, metalness: 0.08 })
       );
@@ -2277,8 +2858,8 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
         opacity: 0.85,
         side: THREE.DoubleSide,
         depthWrite: false,
-      }) as unknown as THREE.MeshStandardMaterial
-    ) as unknown as THREE.MeshBasicMaterial;
+      })
+    );
     const shockRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(0.75, 1.0, 40)), bShockMat);
     shockRing.rotation.x = -Math.PI / 2;
     shockRing.position.set(bd.x, bd.y + 0.14, bd.z);
@@ -2329,7 +2910,10 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
       defeated: false,
       state: 'idle',
       stateTimer: 0.9,
-      nextAttack: kind === 'beetle_king' || kind === 'wolf_king' ? 'slam' : 'fire',
+      nextAttack:
+        kind === 'beetle_king' || kind === 'wolf_king' || kind === 'chicken_king' || kind === 'crab_king'
+          ? 'slam'
+          : 'fire',
       chargeDirX: 0,
       chargeDirZ: 1,
       hurtTimer: 0,
@@ -2677,12 +3261,14 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     fences,
     coins,
     hearts,
+    powerUpBoxes,
     checkpoints,
     springs,
     beetles,
     frogs,
     wolves,
     chickens,
+    evilChickens,
     bees,
     crabs,
     golems,
@@ -2698,6 +3284,7 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     dispose: () => {
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
+      qTextures.forEach((t) => t.dispose());
     },
   };
 }

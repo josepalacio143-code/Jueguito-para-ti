@@ -391,7 +391,7 @@ export const LEVELS: LevelDef[] = [
     checkpoints: [{ x: 0, y: 1.3, z: -46.5 }],
     springs: [
       { x: 3.1, y: 1.3, z: -44.2, power: 13.5 },
-      { x: 0, y: 3.3, z: -100.2, power: 16.5 },
+      { x: 0, y: 3.3, z: -100.2, power: 21.5 },
     ],
     beetles: [
       { x: 0, y: 1.1, z: -34, patrolAxis: 'x', range: 2.6, speed: 2.4, phase: 0 },
@@ -440,8 +440,8 @@ export const LEVELS: LevelDef[] = [
       },
     ],
     pendulums: [
-      { x: 0, y: 6.2, z: -58.5, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.0, phase: 0 },
-      { x: 0, y: 6.2, z: -65.5, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.0, phase: Math.PI },
+      { x: 0, y: 6.65, z: -58.5, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.0, phase: 0 },
+      { x: 0, y: 6.65, z: -65.5, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.0, phase: Math.PI },
     ],
     spikeBlocks: [],
     windmills: [],
@@ -737,6 +737,9 @@ export const LEVELS: LevelDef[] = [
       { x: -2.6, y: 2.2, z: -60.5, wanderRadius: 1.4, phase: 1.4 },
       { x: 2.8, y: 4.2, z: -115.2, wanderRadius: 1.4, phase: 2.4 },
     ],
+    evilChickens: [
+      { x: 0, y: 2.0, z: -45.5, patrolAxis: 'x', range: 3.4, speed: 2.3, phase: 0.5 },
+    ],
     barrelTracks: [],
     pendulums: [],
     spikeBlocks: [],
@@ -1008,7 +1011,7 @@ export const LEVELS: LevelDef[] = [
       { x: 0, y: 5.1, z: -66.5 },
     ],
     checkpoints: [{ x: 0, y: 2.2, z: -49.5 }],
-    springs: [{ x: 0, y: 3.9, z: -105.8, power: 17.5 }],
+    springs: [{ x: 0, y: 3.9, z: -106.1, power: 24.5 }],
     beetles: [
       { x: 0, y: 0.5, z: -20.5, patrolAxis: 'x', range: 2.8, speed: 2.5, phase: 0.4 },
       { x: 0, y: 3.9, z: -96.0, patrolAxis: 'x', range: 3.2, speed: 2.9, phase: 0 },
@@ -1033,12 +1036,15 @@ export const LEVELS: LevelDef[] = [
       { x: -2.8, y: 2.2, z: -49.2, wanderRadius: 1.4, phase: 0.4 },
       { x: 3.2, y: 6.0, z: -123.0, wanderRadius: 1.5, phase: 2.2 },
     ],
+    evilChickens: [
+      { x: 0, y: 3.9, z: -98.8, patrolAxis: 'x', range: 3.2, speed: 2.5, phase: 0.2 },
+    ],
     barrelTracks: [
       { startX: -2.4, startY: 3.9, startZ: -105.0, endX: -2.4, endY: 3.9, endZ: -92.5, speed: 6.8, interval: 2.5, phase: 0 },
       { startX: 2.4, startY: 3.9, startZ: -105.0, endX: 2.4, endY: 3.9, endZ: -92.5, speed: 6.8, interval: 2.5, phase: 1.25 },
     ],
     pendulums: [
-      { x: 0, y: 8.6, z: -100.5, length: 4.1, axis: 'x', maxAngle: 1.1, speed: 2.25, phase: 0 },
+      { x: 0, y: 8.95, z: -100.5, length: 4.1, axis: 'x', maxAngle: 1.1, speed: 2.25, phase: 0 },
     ],
     spikeBlocks: [
       { x: -1.8, y: 0.5, z: -13.0, period: 3.2, phase: 0 },
@@ -1051,16 +1057,16 @@ export const LEVELS: LevelDef[] = [
   },
 
   // =========================================================================
-  // NIVEL 7 — GUARIDA DEL LOBO ALFA (¡Jefe: Rey Lobo!)
+  // NIVEL 7 — COLMENA REAL (¡Jefe: Reina Abeja — 3 vidas!)
   // =========================================================================
   {
     id: 7,
-    name: 'Guarida del Lobo Alfa',
-    subtitle: 'Derrota al Rey Lobo para hacer salir la bandera',
-    skyTop: '#233252',
-    skyMid: '#785a7d',
-    skyHorizon: '#f2c1b0',
-    fogColor: '#c9a6ab',
+    name: 'Colmena Real',
+    subtitle: 'Derrota a la Reina Abeja para hacer salir la bandera',
+    skyTop: '#8a5a12',
+    skyMid: '#e6a832',
+    skyHorizon: '#fff1b8',
+    fogColor: '#ebd498',
     fogDensity: 0.0076,
     spawn: { x: 0, y: 0, z: 2.0 },
     goal: { x: 0, y: 2.8, z: -80.0 },
@@ -1080,8 +1086,8 @@ export const LEVELS: LevelDef[] = [
         flowers: true,
         fences: ['left', 'right', 'back'],
         trees: [
-          { lx: -3.9, lz: -3.0, scale: 1.05, kind: 'pine' },
-          { lx: 3.9, lz: -3.0, scale: 1.05, kind: 'pine' },
+          { lx: -3.9, lz: -3.0, scale: 1.05, kind: 'round' },
+          { lx: 3.9, lz: -3.0, scale: 1.05, kind: 'round' },
         ],
       },
       {
@@ -1092,7 +1098,7 @@ export const LEVELS: LevelDef[] = [
         w: 9.0,
         h: 1.3,
         d: 15.0,
-        kind: 'stone',
+        kind: 'wood',
       },
       {
         id: 'l7_move',
@@ -1102,7 +1108,7 @@ export const LEVELS: LevelDef[] = [
         w: 5.8,
         h: 1.0,
         d: 5.6,
-        kind: 'stone',
+        kind: 'gold',
         move: { axis: 'x', range: 2.6, speed: 1.35, phase: 0 },
       },
       {
@@ -1127,8 +1133,8 @@ export const LEVELS: LevelDef[] = [
         flowers: true,
         fences: ['left', 'right'],
         trees: [
-          { lx: -4.0, lz: 2.5, scale: 0.95, kind: 'pine' },
-          { lx: 4.0, lz: 2.5, scale: 0.95, kind: 'round' },
+          { lx: -4.0, lz: 2.5, scale: 0.95, kind: 'round' },
+          { lx: 4.0, lz: 2.5, scale: 0.95, kind: 'pine' },
         ],
       },
       {
@@ -1149,7 +1155,7 @@ export const LEVELS: LevelDef[] = [
         w: 19.0,
         h: 2.0,
         d: 19.0,
-        kind: 'stone',
+        kind: 'gold',
         fences: ['left', 'right', 'back', 'front'],
       },
     ],
@@ -1172,18 +1178,20 @@ export const LEVELS: LevelDef[] = [
     ],
     beetles: [],
     frogs: [],
-    wolves: [
-      { x: 0, y: 0.6, z: -13.0, patrolAxis: 'x', range: 3.0, speed: 2.4, chargeSpeed: 6.2, phase: 0 },
-      { x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.0, speed: 2.6, chargeSpeed: 6.5, phase: 1.5 },
-    ],
+    wolves: [],
     bees: [
-      { x: 0, y: 1.3, z: -31.0, patrolAxis: 'x', range: 3.4, speed: 2.2, hoverHeight: 1.6, phase: 0 },
+      { x: 0, y: 0.6, z: -12.5, patrolAxis: 'x', range: 3.2, speed: 2.1, hoverHeight: 1.55, phase: 0 },
+      { x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.2, speed: 2.3, hoverHeight: 1.65, phase: 1.4 },
+      { x: 0, y: 1.25, z: -30.5, patrolAxis: 'x', range: 2.7, speed: 2.2, hoverHeight: 1.65, phase: 0.5 },
     ],
     crabs: [],
     golems: [],
+    evilChickens: [
+      { x: 0, y: 0.6, z: -16.0, patrolAxis: 'x', range: 3.0, speed: 2.3, phase: 0.7 },
+    ],
     boss: {
-      name: 'Rey Lobo',
-      kind: 'wolf_king',
+      name: 'Reina Abeja',
+      kind: 'bee_queen',
       x: 0,
       y: 2.8,
       z: -82.5,
@@ -1202,11 +1210,306 @@ export const LEVELS: LevelDef[] = [
   },
 
   // =========================================================================
-  // NIVEL 8 — FORTALEZA DE CRISTAL (Sin jefe — 2 Gólems, abejas y cangrejos)
+  // NIVEL 8 — CORRAL DE LAS SOMBRAS (Sin jefe — ¡Gallinas Malvadas, lobos y cangrejos!)
   // =========================================================================
   {
     id: 8,
-    name: 'Fortaleza de Cristal',
+    name: 'Corral de las Sombras',
+    subtitle: '¡Cuidado con las gallinas negras de ojos amarillos!',
+    skyTop: '#2c2247',
+    skyMid: '#734b78',
+    skyHorizon: '#f2c89b',
+    fogColor: '#bfa4b5',
+    fogDensity: 0.008,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 4.4, z: -116 },
+    fallThreshold: -15,
+    starTimes: [56, 84],
+    platforms: [
+      {
+        id: 'l8s_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 11,
+        h: 1.6,
+        d: 11,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.0, lz: -3.0, scale: 1.1, kind: 'pine' },
+          { lx: 4.0, lz: -3.0, scale: 1.05, kind: 'round' },
+        ],
+      },
+      {
+        id: 'l8s_yard1',
+        x: 0,
+        y: 0.5,
+        z: -14.5,
+        w: 10.5,
+        h: 1.4,
+        d: 12.0,
+        kind: 'grass',
+        flowers: true,
+        crates: [{ lx: -2.8, lz: -2.0, stack: 1 }],
+      },
+      { id: 'l8s_c1', x: -2.2, y: 1.1, z: -26.5, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      { id: 'l8s_c2', x: 2.2, y: 1.6, z: -33.5, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      {
+        id: 'l8s_coop',
+        x: 0,
+        y: 2.0,
+        z: -46.5,
+        w: 11.5,
+        h: 1.4,
+        d: 14.0,
+        kind: 'wood',
+      },
+      {
+        id: 'l8s_cp',
+        x: 0,
+        y: 2.3,
+        z: -62.0,
+        w: 10.0,
+        h: 1.5,
+        d: 9.5,
+        kind: 'grass',
+        flowers: true,
+        fences: ['left', 'right'],
+        trees: [{ lx: 3.6, lz: 2.5, scale: 0.95, kind: 'round' }],
+      },
+      {
+        id: 'l8s_m1',
+        x: 0,
+        y: 2.8,
+        z: -74.0,
+        w: 5.8,
+        h: 1.0,
+        d: 5.6,
+        kind: 'stone',
+        move: { axis: 'x', range: 2.8, speed: 1.35, phase: 0 },
+      },
+      {
+        id: 'l8s_run',
+        x: 0,
+        y: 3.3,
+        z: -88.0,
+        w: 11.0,
+        h: 1.4,
+        d: 14.0,
+        kind: 'grass',
+        flowers: true,
+      },
+      {
+        id: 'l8s_step',
+        x: 0,
+        y: 3.7,
+        z: -102.0,
+        w: 6.4,
+        h: 1.2,
+        d: 6.4,
+        kind: 'gold',
+      },
+      {
+        id: 'l8s_goal',
+        x: 0,
+        y: 4.4,
+        z: -116.0,
+        w: 12.5,
+        h: 1.8,
+        d: 12.5,
+        kind: 'goal',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.5, lz: -3.5, scale: 1.1, kind: 'round' },
+          { lx: 4.5, lz: -3.5, scale: 1.1, kind: 'pine' },
+        ],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.6, -4, 0, 1.6, -19, 6),
+      ...coinArc(-2.2, 2.2, -26.5, 2.2, 2.7, -33.5, 3, 1.7),
+      ...coinLine(-2.6, 3.1, -42, -2.6, 3.1, -51, 4),
+      ...coinLine(2.6, 3.1, -42, 2.6, 3.1, -51, 4),
+      ...coinRing(0, 4.4, -88.0, 3.8, 8),
+      ...coinArc(0, 4.9, -104, 0, 6.2, -110, 4, 2.6),
+    ],
+    hearts: [{ x: 0, y: 3.5, z: -59.5 }],
+    checkpoints: [{ x: 0, y: 2.3, z: -62.0 }],
+    springs: [{ x: 0, y: 3.7, z: -104.2, power: 15.8 }],
+    beetles: [],
+    frogs: [],
+    wolves: [
+      { x: 0, y: 3.3, z: -86.0, patrolAxis: 'x', range: 3.6, speed: 2.4, chargeSpeed: 6.2, phase: 0.4 },
+    ],
+    bees: [
+      { x: 0, y: 2.8, z: -74.0, patrolAxis: 'x', range: 2.7, speed: 2.1, hoverHeight: 1.65, phase: 0.8 },
+    ],
+    crabs: [
+      { x: 0, y: 2.0, z: -46.5, patrolAxis: 'x', range: 3.6, speed: 2.1, phase: 0.3 },
+    ],
+    golems: [],
+    evilChickens: [
+      { x: 0, y: 0.5, z: -12.0, patrolAxis: 'x', range: 3.4, speed: 2.4, phase: 0 },
+      { x: 0, y: 0.5, z: -17.0, patrolAxis: 'x', range: 3.4, speed: 2.6, phase: 1.5 },
+      { x: 0, y: 2.0, z: -42.5, patrolAxis: 'x', range: 3.8, speed: 2.5, phase: 0.4 },
+      { x: 0, y: 2.0, z: -50.5, patrolAxis: 'x', range: 3.8, speed: 2.7, phase: 1.8 },
+      { x: 0, y: 3.3, z: -90.5, patrolAxis: 'x', range: 3.6, speed: 2.6, phase: 1.0 },
+    ],
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.3 },
+      { x: -2.6, y: 2.3, z: -62.2, wanderRadius: 1.4, phase: 1.4 },
+      { x: 2.8, y: 4.4, z: -115.2, wanderRadius: 1.4, phase: 2.4 },
+    ],
+    barrelTracks: [],
+    pendulums: [],
+    spikeBlocks: [],
+    windmills: [],
+  },
+
+  // =========================================================================
+  // NIVEL 9 — ARRECIFE DE LAS NUBES (¡Jefe: Rey Cangrejo — 4 vidas!)
+  // =========================================================================
+  {
+    id: 9,
+    name: 'Arrecife de las Nubes',
+    subtitle: 'Derrota al Rey Cangrejo para hacer salir la bandera',
+    skyTop: '#166b8c',
+    skyMid: '#58c3d6',
+    skyHorizon: '#ffe4cf',
+    fogColor: '#b3dce6',
+    fogDensity: 0.0076,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 2.8, z: -80.0 },
+    hideGoalUntilBossDefeated: true,
+    fallThreshold: -15,
+    starTimes: [68, 104],
+    platforms: [
+      {
+        id: 'l9c_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 10.5,
+        h: 1.6,
+        d: 10.5,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -3.9, lz: -3.0, scale: 1.05, kind: 'round' },
+          { lx: 3.9, lz: -3.0, scale: 1.05, kind: 'round' },
+        ],
+      },
+      {
+        id: 'l9c_deck',
+        x: 0,
+        y: 0.6,
+        z: -16.0,
+        w: 9.6,
+        h: 1.3,
+        d: 15.0,
+        kind: 'wood',
+      },
+      { id: 'l9c_cl1', x: -2.2, y: 1.2, z: -29.0, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      { id: 'l9c_cl2', x: 2.2, y: 1.7, z: -36.0, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      {
+        id: 'l9c_cp',
+        x: 0,
+        y: 2.1,
+        z: -47.5,
+        w: 10.5,
+        h: 1.6,
+        d: 10.0,
+        kind: 'grass',
+        flowers: true,
+        fences: ['left', 'right'],
+        trees: [
+          { lx: -4.0, lz: 2.5, scale: 0.95, kind: 'round' },
+          { lx: 4.0, lz: 2.5, scale: 0.95, kind: 'pine' },
+        ],
+      },
+      {
+        id: 'l9c_step',
+        x: 0,
+        y: 2.5,
+        z: -62.5,
+        w: 6.8,
+        h: 1.1,
+        d: 6.6,
+        kind: 'stone',
+      },
+      {
+        id: 'l9c_arena',
+        x: 0,
+        y: 2.8,
+        z: -80.0,
+        w: 19.0,
+        h: 2.0,
+        d: 19.0,
+        kind: 'stone',
+        fences: ['left', 'right', 'back', 'front'],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
+      ...coinArc(-2.2, 2.3, -29.0, 2.2, 2.8, -36.0, 3, 1.7),
+      ...coinRing(0, 4.0, -80.0, 6.2, 10),
+    ],
+    hearts: [
+      { x: 0, y: 3.3, z: -45.0 },
+      { x: -6.8, y: 4.0, z: -80.0 },
+      { x: 6.8, y: 4.0, z: -80.0 },
+    ],
+    checkpoints: [{ x: 0, y: 2.1, z: -47.5 }],
+    springs: [
+      { x: -5.8, y: 2.8, z: -74.2, power: 16.5 },
+      { x: 5.8, y: 2.8, z: -74.2, power: 16.5 },
+      { x: -5.8, y: 2.8, z: -85.8, power: 16.5 },
+      { x: 5.8, y: 2.8, z: -85.8, power: 16.5 },
+    ],
+    beetles: [],
+    frogs: [],
+    wolves: [],
+    bees: [
+      { x: 0, y: 0.6, z: -16.0, patrolAxis: 'x', range: 3.2, speed: 2.2, hoverHeight: 1.65, phase: 0.6 },
+    ],
+    crabs: [
+      { x: 0, y: 0.6, z: -12.5, patrolAxis: 'x', range: 3.4, speed: 2.1, phase: 0 },
+      { x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.4, speed: 2.3, phase: 1.5 },
+    ],
+    golems: [],
+    evilChickens: [
+      { x: 0, y: 2.1, z: -49.5, patrolAxis: 'x', range: 2.8, speed: 2.2, phase: 0.4 },
+    ],
+    boss: {
+      name: 'Rey Cangrejo',
+      kind: 'crab_king',
+      x: 0,
+      y: 2.8,
+      z: -82.5,
+      arenaRadius: 7.4,
+      maxHp: 4,
+    },
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.4 },
+      { x: -3.2, y: 2.1, z: -47.8, wanderRadius: 1.4, phase: 1.2 },
+      { x: 3.2, y: 2.1, z: -47.8, wanderRadius: 1.4, phase: 2.7 },
+    ],
+    barrelTracks: [],
+    pendulums: [],
+    spikeBlocks: [],
+    windmills: [],
+  },
+
+  // =========================================================================
+  // NIVEL 10 — VALLE DE CRISTAL (Sin jefe — 2 Gólems, abejas y gallinas malvadas)
+  // =========================================================================
+  {
+    id: 10,
+    name: 'Valle de Cristal',
     subtitle: 'Dos Gólems de Cristal protegen las torres del crepúsculo',
     skyTop: '#1d4478',
     skyMid: '#5b82c4',
@@ -1219,7 +1522,7 @@ export const LEVELS: LevelDef[] = [
     starTimes: [68, 98],
     platforms: [
       {
-        id: 'l8_start',
+        id: 'l10v_start',
         x: 0,
         y: 0,
         z: 0,
@@ -1235,7 +1538,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l8_p1',
+        id: 'l10v_p1',
         x: 0,
         y: 0.6,
         z: -13,
@@ -1244,10 +1547,10 @@ export const LEVELS: LevelDef[] = [
         d: 10.0,
         kind: 'stone',
       },
-      { id: 'l8_c1', x: -2.4, y: 1.2, z: -23.5, w: 4.4, h: 0.8, d: 4.4, kind: 'cloud', crumble: true },
-      { id: 'l8_c2', x: 2.4, y: 1.8, z: -30.0, w: 4.4, h: 0.8, d: 4.4, kind: 'cloud', crumble: true },
+      { id: 'l10v_c1', x: -2.4, y: 1.2, z: -23.5, w: 4.4, h: 0.8, d: 4.4, kind: 'cloud', crumble: true },
+      { id: 'l10v_c2', x: 2.4, y: 1.8, z: -30.0, w: 4.4, h: 0.8, d: 4.4, kind: 'cloud', crumble: true },
       {
-        id: 'l8_golem1',
+        id: 'l10v_golem1',
         x: 0,
         y: 2.1,
         z: -42.5,
@@ -1257,7 +1560,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'stone',
       },
       {
-        id: 'l8_cp',
+        id: 'l10v_cp',
         x: 0,
         y: 2.5,
         z: -57.5,
@@ -1273,7 +1576,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l8_elev',
+        id: 'l10v_elev',
         x: 0,
         y: 3.4,
         z: -70.0,
@@ -1284,7 +1587,7 @@ export const LEVELS: LevelDef[] = [
         move: { axis: 'y', range: 1.9, speed: 1.35, phase: 0 },
       },
       {
-        id: 'l8_bridge',
+        id: 'l10v_bridge',
         x: 0,
         y: 4.2,
         z: -84.0,
@@ -1294,18 +1597,18 @@ export const LEVELS: LevelDef[] = [
         kind: 'wood',
       },
       {
-        id: 'l8_m1',
+        id: 'l10v_m1',
         x: 0,
         y: 4.8,
         z: -97.0,
-        w: 5.0,
+        w: 5.6,
         h: 0.9,
-        d: 5.0,
+        d: 5.4,
         kind: 'stone',
-        move: { axis: 'x', range: 3.4, speed: 1.55, phase: 0 },
+        move: { axis: 'x', range: 2.8, speed: 1.45, phase: 0 },
       },
       {
-        id: 'l8_golem2',
+        id: 'l10v_golem2',
         x: 0,
         y: 5.1,
         z: -111.5,
@@ -1315,7 +1618,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'gold',
       },
       {
-        id: 'l8_goal',
+        id: 'l10v_goal',
         x: 0,
         y: 6.5,
         z: -130.0,
@@ -1351,20 +1654,22 @@ export const LEVELS: LevelDef[] = [
     ],
     beetles: [
       { x: 0, y: 0.6, z: -14.8, patrolAxis: 'x', range: 2.8, speed: 2.6, phase: 0 },
-      { x: 0, y: 4.2, z: -87.2, patrolAxis: 'x', range: 2.8, speed: 2.8, phase: 1.2 },
     ],
     frogs: [
       { x: 0, y: 0.6, z: -10.8, patrolAxis: 'x', range: 2.4, hopPeriod: 1.28, hopHeight: 1.5, phase: 0.3 },
-      { x: 0, y: 4.2, z: -81.0, patrolAxis: 'x', range: 2.6, hopPeriod: 1.22, hopHeight: 1.6, phase: 1.0 },
     ],
     wolves: [
       { x: 0, y: 5.1, z: -106.5, patrolAxis: 'x', range: 3.8, speed: 2.5, chargeSpeed: 6.3, phase: 0.5 },
     ],
     bees: [
-      { x: 0, y: 4.8, z: -97.0, patrolAxis: 'x', range: 3.6, speed: 2.3, hoverHeight: 1.6, phase: 0.9 },
+      { x: 0, y: 4.8, z: -97.0, patrolAxis: 'x', range: 2.8, speed: 2.2, hoverHeight: 1.6, phase: 0.9 },
     ],
     crabs: [
       { x: 0, y: 4.2, z: -84.0, patrolAxis: 'x', range: 3.2, speed: 2.2, phase: 0.4 },
+    ],
+    evilChickens: [
+      { x: 0, y: 4.2, z: -87.4, patrolAxis: 'x', range: 3.0, speed: 2.6, phase: 0.3 },
+      { x: 0, y: 4.2, z: -80.8, patrolAxis: 'x', range: 3.0, speed: 2.5, phase: 1.4 },
     ],
     golems: [
       { x: 0, y: 2.1, z: -42.5, patrolRadius: 1.8, slamPeriod: 4.6, phase: 0 },
@@ -1377,7 +1682,7 @@ export const LEVELS: LevelDef[] = [
     ],
     barrelTracks: [],
     pendulums: [
-      { x: 0, y: 8.8, z: -84.0, length: 4.1, axis: 'x', maxAngle: 1.08, speed: 2.15, phase: 0 },
+      { x: 0, y: 9.25, z: -84.0, length: 4.1, axis: 'x', maxAngle: 1.08, speed: 2.15, phase: 0 },
     ],
     spikeBlocks: [
       { x: -2.2, y: 2.1, z: -38.5, period: 3.4, phase: 0 },
@@ -1387,10 +1692,330 @@ export const LEVELS: LevelDef[] = [
   },
 
   // =========================================================================
-  // NIVEL 9 — CIUDADELA DE CRISTAL (¡Jefe: Rey Gólem!)
+  // NIVEL 11 — FORTALEZA DEL GALLO OSCURO (¡Jefe: Rey Gallina — 4 vidas!)
   // =========================================================================
   {
-    id: 9,
+    id: 11,
+    name: 'Fortaleza del Gallo Oscuro',
+    subtitle: 'Derrota al Rey Gallina para hacer salir la bandera',
+    skyTop: '#261b2e',
+    skyMid: '#8a3936',
+    skyHorizon: '#ffd56b',
+    fogColor: '#cca289',
+    fogDensity: 0.0076,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 2.8, z: -82.0 },
+    hideGoalUntilBossDefeated: true,
+    fallThreshold: -15,
+    starTimes: [70, 106],
+    platforms: [
+      {
+        id: 'l11k_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 11,
+        h: 1.6,
+        d: 11,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.0, lz: -3.2, scale: 1.1, kind: 'pine' },
+          { lx: 4.0, lz: -3.2, scale: 1.1, kind: 'pine' },
+        ],
+      },
+      {
+        id: 'l11k_bridge',
+        x: 0,
+        y: 0.6,
+        z: -16.0,
+        w: 9.6,
+        h: 1.3,
+        d: 15.0,
+        kind: 'wood',
+      },
+      {
+        id: 'l11k_move',
+        x: 0,
+        y: 1.25,
+        z: -30.5,
+        w: 5.8,
+        h: 1.0,
+        d: 5.8,
+        kind: 'gold',
+        move: { axis: 'x', range: 2.4, speed: 1.35, phase: 0 },
+      },
+      {
+        id: 'l11k_mid',
+        x: 0,
+        y: 1.7,
+        z: -38.8,
+        w: 5.4,
+        h: 1.0,
+        d: 5.0,
+        kind: 'gold',
+      },
+      {
+        id: 'l11k_cp',
+        x: 0,
+        y: 2.1,
+        z: -48.5,
+        w: 11.0,
+        h: 1.6,
+        d: 10.5,
+        kind: 'grass',
+        flowers: true,
+        fences: ['left', 'right'],
+        trees: [
+          { lx: -4.2, lz: 2.8, scale: 1.0, kind: 'round' },
+          { lx: 4.2, lz: 2.8, scale: 1.0, kind: 'pine' },
+        ],
+      },
+      {
+        id: 'l11k_step',
+        x: 0,
+        y: 2.5,
+        z: -64.0,
+        w: 7.2,
+        h: 1.2,
+        d: 7.6,
+        kind: 'gold',
+      },
+      {
+        id: 'l11k_arena',
+        x: 0,
+        y: 2.8,
+        z: -82.0,
+        w: 19.0,
+        h: 2.0,
+        d: 19.0,
+        kind: 'stone',
+        fences: ['left', 'right', 'back', 'front'],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
+      ...coinArc(0, 2.3, -30.5, 0, 2.8, -38.8, 3, 1.6),
+      ...coinRing(0, 4.0, -82.0, 6.2, 10),
+    ],
+    hearts: [
+      { x: 0, y: 3.3, z: -46.0 },
+      { x: -6.8, y: 4.0, z: -82.0 },
+      { x: 6.8, y: 4.0, z: -82.0 },
+    ],
+    checkpoints: [{ x: 0, y: 2.1, z: -48.5 }],
+    springs: [
+      { x: -5.8, y: 2.8, z: -76.2, power: 16.5 },
+      { x: 5.8, y: 2.8, z: -76.2, power: 16.5 },
+      { x: -5.8, y: 2.8, z: -87.8, power: 16.5 },
+      { x: 5.8, y: 2.8, z: -87.8, power: 16.5 },
+    ],
+    beetles: [],
+    frogs: [],
+    wolves: [],
+    bees: [],
+    crabs: [],
+    golems: [],
+    evilChickens: [
+      { x: 0, y: 0.6, z: -12.0, patrolAxis: 'x', range: 3.4, speed: 2.6, phase: 0 },
+      { x: 0, y: 0.6, z: -16.5, patrolAxis: 'x', range: 3.4, speed: 2.8, phase: 1.2 },
+      { x: 0, y: 0.6, z: -20.5, patrolAxis: 'x', range: 3.4, speed: 2.6, phase: 2.4 },
+      { x: 0, y: 2.5, z: -64.0, patrolAxis: 'x', range: 2.5, speed: 2.5, phase: 0.7 },
+    ],
+    boss: {
+      name: 'Rey Gallina',
+      kind: 'chicken_king',
+      x: 0,
+      y: 2.8,
+      z: -84.5,
+      arenaRadius: 7.4,
+      maxHp: 4,
+    },
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.3 },
+      { x: -3.2, y: 2.1, z: -48.8, wanderRadius: 1.4, phase: 1.1 },
+      { x: 3.2, y: 2.1, z: -48.8, wanderRadius: 1.4, phase: 2.7 },
+    ],
+    barrelTracks: [],
+    pendulums: [],
+    spikeBlocks: [],
+    windmills: [],
+  },
+
+  // =========================================================================
+  // NIVEL 12 — TORRES DEL CREPÚSCULO (Sin jefe — Péndulos, púas, gólems y gallinas malvadas)
+  // =========================================================================
+  {
+    id: 12,
+    name: 'Torres del Crepúsculo',
+    subtitle: 'Esquiva péndulos, bloques de púas y gallinas sombrías',
+    skyTop: '#24214d',
+    skyMid: '#685094',
+    skyHorizon: '#f5b8a8',
+    fogColor: '#bca9d4',
+    fogDensity: 0.008,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 5.5, z: -124 },
+    fallThreshold: -16,
+    starTimes: [64, 96],
+    platforms: [
+      {
+        id: 'l12_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 11,
+        h: 1.6,
+        d: 11,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.0, lz: -3.2, scale: 1.1, kind: 'pine' },
+          { lx: 4.0, lz: -3.2, scale: 1.1, kind: 'pine' },
+        ],
+      },
+      {
+        id: 'l12_spikes',
+        x: 0,
+        y: 0.6,
+        z: -15.5,
+        w: 9.6,
+        h: 1.3,
+        d: 15.0,
+        kind: 'stone',
+      },
+      {
+        id: 'l12_pend',
+        x: 0,
+        y: 1.2,
+        z: -32.0,
+        w: 8.4,
+        h: 1.2,
+        d: 14.0,
+        kind: 'wood',
+      },
+      { id: 'l12_c1', x: -2.2, y: 1.8, z: -44.0, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      {
+        id: 'l12_cp',
+        x: 0,
+        y: 2.2,
+        z: -56.0,
+        w: 10.5,
+        h: 1.6,
+        d: 10.0,
+        kind: 'gold',
+        fences: ['left', 'right'],
+      },
+      {
+        id: 'l12_golem',
+        x: 0,
+        y: 2.8,
+        z: -74.0,
+        w: 13.5,
+        h: 1.5,
+        d: 13.5,
+        kind: 'stone',
+      },
+      {
+        id: 'l12_m1',
+        x: 0,
+        y: 3.4,
+        z: -87.0,
+        w: 5.8,
+        h: 1.0,
+        d: 5.6,
+        kind: 'gold',
+        move: { axis: 'x', range: 2.6, speed: 1.4, phase: 0 },
+      },
+      {
+        id: 'l12_mid',
+        x: 0,
+        y: 3.9,
+        z: -95.5,
+        w: 5.6,
+        h: 1.0,
+        d: 5.2,
+        kind: 'stone',
+      },
+      {
+        id: 'l12_step',
+        x: 0,
+        y: 4.4,
+        z: -107.0,
+        w: 8.6,
+        h: 1.4,
+        d: 8.0,
+        kind: 'wood',
+      },
+      {
+        id: 'l12_goal',
+        x: 0,
+        y: 5.5,
+        z: -124.0,
+        w: 13.0,
+        h: 2.0,
+        d: 13.0,
+        kind: 'goal',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.8, lz: -4.0, scale: 1.2, kind: 'pine' },
+          { lx: 4.8, lz: -4.0, scale: 1.2, kind: 'round' },
+        ],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
+      ...coinLine(0, 2.3, -27, 0, 2.3, -37, 5),
+      ...coinRing(0, 4.0, -74.0, 4.4, 8),
+      ...coinArc(0, 5.6, -110.0, 0, 7.2, -118.0, 4, 2.8),
+    ],
+    hearts: [
+      { x: 0, y: 3.4, z: -53.5 },
+      { x: 4.2, y: 4.0, z: -74.0 },
+    ],
+    checkpoints: [{ x: 0, y: 2.2, z: -56.0 }],
+    springs: [{ x: 0, y: 4.4, z: -109.2, power: 19.0 }],
+    beetles: [],
+    frogs: [],
+    wolves: [
+      { x: 0, y: 4.4, z: -105.0, patrolAxis: 'x', range: 3.2, speed: 2.6, chargeSpeed: 6.6, phase: 0.4 },
+    ],
+    bees: [
+      { x: 0, y: 3.4, z: -87.0, patrolAxis: 'x', range: 2.6, speed: 2.2, hoverHeight: 1.65, phase: 0.3 },
+    ],
+    crabs: [],
+    evilChickens: [
+      { x: 0, y: 1.2, z: -32.0, patrolAxis: 'x', range: 3.0, speed: 2.6, phase: 0 },
+      { x: 0, y: 2.8, z: -70.0, patrolAxis: 'x', range: 4.0, speed: 2.8, phase: 1.2 },
+    ],
+    golems: [
+      { x: 0, y: 2.8, z: -75.0, patrolRadius: 2.0, slamPeriod: 4.3, phase: 0 },
+    ],
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.3 },
+      { x: -3.0, y: 2.2, z: -56.2, wanderRadius: 1.4, phase: 1.2 },
+      { x: 3.0, y: 5.5, z: -123.0, wanderRadius: 1.5, phase: 2.4 },
+    ],
+    barrelTracks: [],
+    pendulums: [
+      { x: 0, y: 6.25, z: -29.0, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.15, phase: 0 },
+      { x: 0, y: 6.25, z: -35.0, length: 4.1, axis: 'x', maxAngle: 1.05, speed: 2.15, phase: Math.PI },
+    ],
+    spikeBlocks: [
+      { x: -2.0, y: 0.6, z: -13.0, period: 3.1, phase: 0 },
+      { x: 2.0, y: 0.6, z: -18.0, period: 3.1, phase: 1.55 },
+    ],
+    windmills: [],
+  },
+
+  // =========================================================================
+  // NIVEL 13 — CIUDADELA DE CRISTAL (¡Jefe: Rey Gólem — 4 vidas!)
+  // =========================================================================
+  {
+    id: 13,
     name: 'Ciudadela de Cristal',
     subtitle: 'Derrota al Rey Gólem para hacer salir la bandera',
     skyTop: '#242254',
@@ -1402,10 +2027,10 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 0, y: 3.0, z: -84.0 },
     hideGoalUntilBossDefeated: true,
     fallThreshold: -16,
-    starTimes: [70, 108],
+    starTimes: [72, 110],
     platforms: [
       {
-        id: 'l9_start',
+        id: 'l13_start',
         x: 0,
         y: 0,
         z: 0,
@@ -1421,7 +2046,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l9_bridge',
+        id: 'l13_bridge',
         x: 0,
         y: 0.6,
         z: -16.0,
@@ -1430,10 +2055,10 @@ export const LEVELS: LevelDef[] = [
         d: 15.0,
         kind: 'stone',
       },
-      { id: 'l9_c1', x: -2.4, y: 1.2, z: -29.0, w: 4.5, h: 0.8, d: 4.5, kind: 'cloud', crumble: true },
-      { id: 'l9_c2', x: 2.4, y: 1.7, z: -36.0, w: 4.5, h: 0.8, d: 4.5, kind: 'cloud', crumble: true },
+      { id: 'l13_c1', x: -2.4, y: 1.2, z: -29.0, w: 4.5, h: 0.8, d: 4.5, kind: 'cloud', crumble: true },
+      { id: 'l13_c2', x: 2.4, y: 1.7, z: -36.0, w: 4.5, h: 0.8, d: 4.5, kind: 'cloud', crumble: true },
       {
-        id: 'l9_cp',
+        id: 'l13_cp',
         x: 0,
         y: 2.3,
         z: -50.5,
@@ -1449,17 +2074,17 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l9_step',
+        id: 'l13_step',
         x: 0,
         y: 2.7,
         z: -66.5,
-        w: 6.6,
+        w: 6.8,
         h: 1.2,
-        d: 6.6,
+        d: 7.0,
         kind: 'gold',
       },
       {
-        id: 'l9_arena',
+        id: 'l13_arena',
         x: 0,
         y: 3.0,
         z: -84.0,
@@ -1492,6 +2117,9 @@ export const LEVELS: LevelDef[] = [
     wolves: [{ x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.0, speed: 2.5, chargeSpeed: 6.4, phase: 0.6 }],
     bees: [{ x: 0, y: 0.6, z: -12.0, patrolAxis: 'x', range: 3.4, speed: 2.3, hoverHeight: 1.6, phase: 0 }],
     crabs: [{ x: 0, y: 0.6, z: -16.0, patrolAxis: 'x', range: 3.2, speed: 2.2, phase: 0.8 }],
+    evilChickens: [
+      { x: 0, y: 2.3, z: -52.5, patrolAxis: 'x', range: 3.0, speed: 2.6, phase: 0.5 },
+    ],
     golems: [],
     boss: {
       name: 'Rey Gólem',
@@ -1500,7 +2128,7 @@ export const LEVELS: LevelDef[] = [
       y: 3.0,
       z: -86.5,
       arenaRadius: 7.4,
-      maxHp: 3,
+      maxHp: 4,
     },
     chickens: [
       { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.4 },
@@ -1517,10 +2145,167 @@ export const LEVELS: LevelDef[] = [
   },
 
   // =========================================================================
-  // NIVEL 10 — CUMBRE DEL LOBO SUPREMO (¡Jefe: Rey Lobo Supremo — 4 vidas!)
+  // NIVEL 14 — PASO DE LOS VIENTOS (Sin jefe — Molinos, barriles, nubes y gallinas malvadas)
   // =========================================================================
   {
-    id: 10,
+    id: 14,
+    name: 'Paso de los Vientos',
+    subtitle: 'Molinos giratorios, barriles veloz y tormenta de plumas',
+    skyTop: '#244b7a',
+    skyMid: '#7cb5d9',
+    skyHorizon: '#fff0cc',
+    fogColor: '#c7dced',
+    fogDensity: 0.008,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 5.8, z: -124 },
+    fallThreshold: -16,
+    starTimes: [66, 98],
+    platforms: [
+      {
+        id: 'l14_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 11,
+        h: 1.6,
+        d: 11,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.0, lz: -3.2, scale: 1.1, kind: 'round' },
+          { lx: 4.0, lz: -3.2, scale: 1.1, kind: 'pine' },
+        ],
+      },
+      {
+        id: 'l14_barrel',
+        x: 0,
+        y: 0.6,
+        z: -16.5,
+        w: 9.2,
+        h: 1.3,
+        d: 16.0,
+        kind: 'stone',
+      },
+      { id: 'l14_c1', x: -2.4, y: 1.2, z: -29.5, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      { id: 'l14_c2', x: 2.4, y: 1.8, z: -36.5, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      {
+        id: 'l14_cp',
+        x: 0,
+        y: 2.2,
+        z: -48.5,
+        w: 10.5,
+        h: 1.6,
+        d: 10.0,
+        kind: 'grass',
+        flowers: true,
+        fences: ['left', 'right'],
+      },
+      {
+        id: 'l14_mill',
+        x: 0,
+        y: 2.7,
+        z: -66.5,
+        w: 13.5,
+        h: 1.5,
+        d: 13.5,
+        kind: 'gold',
+      },
+      {
+        id: 'l14_move',
+        x: 0,
+        y: 3.3,
+        z: -79.5,
+        w: 5.8,
+        h: 1.0,
+        d: 5.8,
+        kind: 'stone',
+        move: { axis: 'x', range: 2.6, speed: 1.4, phase: 0 },
+      },
+      {
+        id: 'l14_mid',
+        x: 0,
+        y: 3.8,
+        z: -88.0,
+        w: 5.6,
+        h: 1.0,
+        d: 5.2,
+        kind: 'gold',
+      },
+      {
+        id: 'l14_run',
+        x: 0,
+        y: 4.4,
+        z: -102.0,
+        w: 9.6,
+        h: 1.4,
+        d: 14.0,
+        kind: 'wood',
+      },
+      {
+        id: 'l14_goal',
+        x: 0,
+        y: 5.8,
+        z: -124.0,
+        w: 13.0,
+        h: 2.0,
+        d: 13.0,
+        kind: 'goal',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.8, lz: -4.0, scale: 1.2, kind: 'round' },
+          { lx: 4.8, lz: -4.0, scale: 1.2, kind: 'pine' },
+        ],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.7, -10.5, 0, 1.7, -22.5, 5),
+      ...coinArc(-2.4, 2.3, -29.5, 2.4, 2.9, -36.5, 3, 1.8),
+      ...coinRing(0, 3.8, -66.5, 4.6, 8),
+      ...coinArc(0, 5.6, -107.0, 0, 7.6, -116.5, 5, 3.0),
+    ],
+    hearts: [
+      { x: 0, y: 3.4, z: -46.0 },
+      { x: 0, y: 5.6, z: -66.5 },
+    ],
+    checkpoints: [{ x: 0, y: 2.2, z: -48.5 }],
+    springs: [{ x: 0, y: 4.4, z: -107.2, power: 22.5 }],
+    beetles: [],
+    frogs: [{ x: 0, y: 0.6, z: -13.0, patrolAxis: 'x', range: 2.8, hopPeriod: 1.2, hopHeight: 1.6, phase: 0.4 }],
+    wolves: [
+      { x: 0, y: 4.4, z: -100.0, patrolAxis: 'x', range: 3.5, speed: 2.6, chargeSpeed: 6.7, phase: 0.2 },
+    ],
+    bees: [
+      { x: 0, y: 3.3, z: -79.5, patrolAxis: 'x', range: 2.6, speed: 2.3, hoverHeight: 1.65, phase: 0.7 },
+    ],
+    crabs: [{ x: 0, y: 2.7, z: -61.8, patrolAxis: 'x', range: 3.6, speed: 2.2, phase: 0.6 }],
+    evilChickens: [
+      { x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.2, speed: 2.6, phase: 0.5 },
+      { x: 0, y: 4.4, z: -103.8, patrolAxis: 'x', range: 3.4, speed: 2.8, phase: 1.3 },
+    ],
+    golems: [],
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.3 },
+      { x: -3.0, y: 2.2, z: -48.8, wanderRadius: 1.4, phase: 1.2 },
+      { x: 3.0, y: 5.8, z: -123.0, wanderRadius: 1.5, phase: 2.4 },
+    ],
+    barrelTracks: [
+      { startX: -2.4, startY: 0.6, startZ: -23.0, endX: -2.4, endY: 0.6, endZ: -9.5, speed: 6.8, interval: 2.5, phase: 0 },
+      { startX: 2.4, startY: 0.6, startZ: -23.0, endX: 2.4, endY: 0.6, endZ: -9.5, speed: 6.8, interval: 2.5, phase: 1.25 },
+    ],
+    pendulums: [],
+    spikeBlocks: [],
+    windmills: [
+      { x: 0, y: 2.7, z: -66.5, radius: 5.6, speed: 1.5, blades: 4 },
+    ],
+  },
+
+  // =========================================================================
+  // NIVEL 15 — CUMBRE DEL LOBO SUPREMO (¡Jefe: Rey Lobo Supremo — 5 vidas!)
+  // =========================================================================
+  {
+    id: 15,
     name: 'Cumbre del Lobo Supremo',
     subtitle: 'Derrota al Rey Lobo Supremo para hacer salir la bandera',
     skyTop: '#241533',
@@ -1532,10 +2317,10 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 0, y: 3.0, z: -84.0 },
     hideGoalUntilBossDefeated: true,
     fallThreshold: -16,
-    starTimes: [74, 112],
+    starTimes: [78, 118],
     platforms: [
       {
-        id: 'l10w_start',
+        id: 'l15w_start',
         x: 0,
         y: 0,
         z: 0,
@@ -1551,7 +2336,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l10w_bridge',
+        id: 'l15w_bridge',
         x: 0,
         y: 0.6,
         z: -16.0,
@@ -1561,7 +2346,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'stone',
       },
       {
-        id: 'l10w_move',
+        id: 'l15w_move',
         x: 0,
         y: 1.2,
         z: -29.5,
@@ -1572,7 +2357,7 @@ export const LEVELS: LevelDef[] = [
         move: { axis: 'x', range: 2.4, speed: 1.25, phase: 0 },
       },
       {
-        id: 'l10w_mid',
+        id: 'l15w_mid',
         x: 0,
         y: 1.7,
         z: -38.2,
@@ -1582,7 +2367,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'gold',
       },
       {
-        id: 'l10w_cp',
+        id: 'l15w_cp',
         x: 0,
         y: 2.2,
         z: -49.0,
@@ -1598,7 +2383,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l10w_step',
+        id: 'l15w_step',
         x: 0,
         y: 2.7,
         z: -64.8,
@@ -1608,7 +2393,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'gold',
       },
       {
-        id: 'l10w_arena',
+        id: 'l15w_arena',
         x: 0,
         y: 3.0,
         z: -84.0,
@@ -1644,10 +2429,13 @@ export const LEVELS: LevelDef[] = [
       { x: 0, y: 0.6, z: -19.5, patrolAxis: 'x', range: 3.2, speed: 2.7, chargeSpeed: 6.8, phase: 1.4 },
     ],
     bees: [
-      { x: 0, y: 1.2, z: -29.5, patrolAxis: 'x', range: 2.8, speed: 2.2, hoverHeight: 1.65, phase: 0.4 },
+      { x: 0, y: 1.2, z: -29.5, patrolAxis: 'x', range: 2.4, speed: 2.2, hoverHeight: 1.65, phase: 0.4 },
     ],
     crabs: [
       { x: 0, y: 2.2, z: -49.0, patrolAxis: 'x', range: 3.0, speed: 2.2, phase: 0.7 },
+    ],
+    evilChickens: [
+      { x: 0, y: 2.7, z: -64.8, patrolAxis: 'x', range: 2.6, speed: 2.6, phase: 0.4 },
     ],
     golems: [],
     boss: {
@@ -1658,7 +2446,7 @@ export const LEVELS: LevelDef[] = [
       y: 3.0,
       z: -86.5,
       arenaRadius: 7.4,
-      maxHp: 4,
+      maxHp: 5,
     },
     chickens: [
       { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.3 },
@@ -1672,10 +2460,179 @@ export const LEVELS: LevelDef[] = [
   },
 
   // =========================================================================
-  // NIVEL 11 — TRONO DE LAS NUBES (¡Jefe Final: Rey Dragón de las Nubes — 6 vidas!)
+  // NIVEL 16 — CAMINO AL TRONO (Sin jefe — El gran desafío antes del Rey Dragón)
   // =========================================================================
   {
-    id: 11,
+    id: 16,
+    name: 'Camino al Trono',
+    subtitle: 'Supera la prueba final antes del Rey Dragón',
+    skyTop: '#261b4a',
+    skyMid: '#8a3d6e',
+    skyHorizon: '#ffd291',
+    fogColor: '#d9a7a3',
+    fogDensity: 0.0078,
+    spawn: { x: 0, y: 0, z: 2.0 },
+    goal: { x: 0, y: 6.2, z: -130 },
+    fallThreshold: -16,
+    starTimes: [72, 108],
+    platforms: [
+      {
+        id: 'l16_start',
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 11,
+        h: 1.6,
+        d: 11,
+        kind: 'start',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -4.2, lz: -3.2, scale: 1.15, kind: 'pine' },
+          { lx: 4.2, lz: -3.2, scale: 1.15, kind: 'round' },
+        ],
+      },
+      {
+        id: 'l16_p1',
+        x: 0,
+        y: 0.6,
+        z: -15.5,
+        w: 9.6,
+        h: 1.3,
+        d: 15.0,
+        kind: 'stone',
+      },
+      { id: 'l16_c1', x: -2.2, y: 1.2, z: -28.0, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      { id: 'l16_c2', x: 2.2, y: 1.8, z: -35.0, w: 4.8, h: 0.8, d: 4.8, kind: 'cloud', crumble: true },
+      {
+        id: 'l16_golem',
+        x: 0,
+        y: 2.2,
+        z: -48.0,
+        w: 13.0,
+        h: 1.5,
+        d: 13.0,
+        kind: 'gold',
+      },
+      {
+        id: 'l16_cp',
+        x: 0,
+        y: 2.6,
+        z: -62.5,
+        w: 11.0,
+        h: 1.6,
+        d: 10.0,
+        kind: 'grass',
+        flowers: true,
+        fences: ['left', 'right'],
+      },
+      {
+        id: 'l16_mill',
+        x: 0,
+        y: 3.1,
+        z: -80.0,
+        w: 13.0,
+        h: 1.5,
+        d: 13.0,
+        kind: 'stone',
+      },
+      {
+        id: 'l16_move',
+        x: 0,
+        y: 3.7,
+        z: -92.5,
+        w: 5.8,
+        h: 1.0,
+        d: 5.8,
+        kind: 'gold',
+        move: { axis: 'x', range: 2.5, speed: 1.45, phase: 0 },
+      },
+      {
+        id: 'l16_mid',
+        x: 0,
+        y: 4.2,
+        z: -101.0,
+        w: 5.6,
+        h: 1.0,
+        d: 5.2,
+        kind: 'stone',
+      },
+      {
+        id: 'l16_step',
+        x: 0,
+        y: 4.7,
+        z: -112.0,
+        w: 9.0,
+        h: 1.4,
+        d: 8.6,
+        kind: 'wood',
+      },
+      {
+        id: 'l16_goal',
+        x: 0,
+        y: 6.2,
+        z: -130.0,
+        w: 13.5,
+        h: 2.0,
+        d: 13.5,
+        kind: 'goal',
+        flowers: true,
+        fences: ['left', 'right', 'back'],
+        trees: [
+          { lx: -5.0, lz: -4.2, scale: 1.2, kind: 'pine' },
+          { lx: 5.0, lz: -4.2, scale: 1.2, kind: 'round' },
+        ],
+      },
+    ],
+    coins: [
+      ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
+      ...coinRing(0, 3.4, -48.0, 4.4, 8),
+      ...coinRing(0, 4.2, -80.0, 4.5, 8),
+      ...coinArc(0, 5.9, -115.0, 0, 7.8, -123.5, 5, 3.0),
+    ],
+    hearts: [
+      { x: 0, y: 3.8, z: -60.0 },
+      { x: 4.4, y: 4.3, z: -80.0 },
+    ],
+    checkpoints: [{ x: 0, y: 2.6, z: -62.5 }],
+    springs: [{ x: 0, y: 4.7, z: -114.6, power: 20.0 }],
+    beetles: [{ x: 0, y: 0.6, z: -12.0, patrolAxis: 'x', range: 3.0, speed: 2.7, phase: 0 }],
+    frogs: [{ x: 0, y: 0.6, z: -16.0, patrolAxis: 'x', range: 2.8, hopPeriod: 1.18, hopHeight: 1.6, phase: 0.6 }],
+    wolves: [
+      { x: 0, y: 0.6, z: -20.0, patrolAxis: 'x', range: 3.2, speed: 2.6, chargeSpeed: 6.8, phase: 0.2 },
+      { x: 0, y: 4.7, z: -110.2, patrolAxis: 'x', range: 3.4, speed: 2.7, chargeSpeed: 6.9, phase: 1.1 },
+    ],
+    bees: [
+      { x: 0, y: 3.7, z: -92.5, patrolAxis: 'x', range: 2.5, speed: 2.3, hoverHeight: 1.65, phase: 0.4 },
+    ],
+    crabs: [{ x: 0, y: 2.6, z: -64.5, patrolAxis: 'x', range: 3.2, speed: 2.2, phase: 0.5 }],
+    evilChickens: [
+      { x: 0, y: 2.2, z: -43.5, patrolAxis: 'x', range: 3.8, speed: 2.8, phase: 0.2 },
+      { x: 0, y: 3.1, z: -75.0, patrolAxis: 'x', range: 3.8, speed: 2.9, phase: 1.4 },
+    ],
+    golems: [
+      { x: 0, y: 2.2, z: -48.5, patrolRadius: 2.0, slamPeriod: 4.3, phase: 0 },
+    ],
+    chickens: [
+      { x: -2.8, y: 0, z: 0.9, wanderRadius: 1.3, phase: 0.4 },
+      { x: -3.2, y: 2.6, z: -62.5, wanderRadius: 1.4, phase: 1.1 },
+      { x: 3.2, y: 6.2, z: -129.0, wanderRadius: 1.5, phase: 2.5 },
+    ],
+    barrelTracks: [],
+    pendulums: [
+      { x: 0, y: 5.65, z: -15.5, length: 4.1, axis: 'x', maxAngle: 1.08, speed: 2.25, phase: 0 },
+    ],
+    spikeBlocks: [],
+    windmills: [
+      { x: 0, y: 3.1, z: -80.0, radius: 5.5, speed: 1.5, blades: 4 },
+    ],
+  },
+
+  // =========================================================================
+  // NIVEL 17 — TRONO DE LAS NUBES (¡Jefe Final: Rey Dragón de las Nubes — 6 vidas!)
+  // =========================================================================
+  {
+    id: 17,
     name: 'Trono de las Nubes',
     subtitle: 'Derrota al Rey Dragón para hacer aparecer la bandera',
     skyTop: '#2a2259',
@@ -1687,10 +2644,10 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 0, y: 3.0, z: -86 },
     hideGoalUntilBossDefeated: true,
     fallThreshold: -16,
-    starTimes: [82, 128],
+    starTimes: [86, 134],
     platforms: [
       {
-        id: 'l11_start',
+        id: 'l17_start',
         x: 0,
         y: 0,
         z: 0,
@@ -1706,7 +2663,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l11_bridge',
+        id: 'l17_bridge',
         x: 0,
         y: 0.6,
         z: -16,
@@ -1715,10 +2672,10 @@ export const LEVELS: LevelDef[] = [
         d: 16,
         kind: 'stone',
       },
-      { id: 'l11_c1', x: -2.2, y: 1.2, z: -29, w: 4.6, h: 0.8, d: 4.6, kind: 'cloud', crumble: true },
-      { id: 'l11_c2', x: 2.2, y: 1.7, z: -36, w: 4.6, h: 0.8, d: 4.6, kind: 'cloud', crumble: true },
+      { id: 'l17_c1', x: -2.2, y: 1.2, z: -29, w: 4.6, h: 0.8, d: 4.6, kind: 'cloud', crumble: true },
+      { id: 'l17_c2', x: 2.2, y: 1.7, z: -36, w: 4.6, h: 0.8, d: 4.6, kind: 'cloud', crumble: true },
       {
-        id: 'l11_ferry',
+        id: 'l17_ferry',
         x: 0,
         y: 2.1,
         z: -45.5,
@@ -1726,10 +2683,10 @@ export const LEVELS: LevelDef[] = [
         h: 1.0,
         d: 5.6,
         kind: 'gold',
-        move: { axis: 'x', range: 3.0, speed: 1.4, phase: 0 },
+        move: { axis: 'x', range: 2.6, speed: 1.35, phase: 0 },
       },
       {
-        id: 'l11_cp',
+        id: 'l17_cp',
         x: 0,
         y: 2.5,
         z: -58.5,
@@ -1745,7 +2702,7 @@ export const LEVELS: LevelDef[] = [
         ],
       },
       {
-        id: 'l11_step',
+        id: 'l17_step',
         x: 0,
         y: 2.8,
         z: -70.0,
@@ -1755,7 +2712,7 @@ export const LEVELS: LevelDef[] = [
         kind: 'gold',
       },
       {
-        id: 'l11_arena',
+        id: 'l17_arena',
         x: 0,
         y: 3.0,
         z: -86.0,
@@ -1787,8 +2744,11 @@ export const LEVELS: LevelDef[] = [
     beetles: [{ x: 0, y: 0.6, z: -12.0, patrolAxis: 'x', range: 2.8, speed: 2.6, phase: 0 }],
     frogs: [{ x: 0, y: 0.6, z: -16.5, patrolAxis: 'x', range: 2.6, hopPeriod: 1.2, hopHeight: 1.6, phase: 0.4 }],
     wolves: [{ x: 0, y: 0.6, z: -21.0, patrolAxis: 'x', range: 3.0, speed: 2.5, chargeSpeed: 6.4, phase: 0.9 }],
-    bees: [{ x: 0, y: 2.1, z: -45.5, patrolAxis: 'x', range: 3.4, speed: 2.3, hoverHeight: 1.6, phase: 0.5 }],
+    bees: [{ x: 0, y: 2.1, z: -45.5, patrolAxis: 'x', range: 2.6, speed: 2.2, hoverHeight: 1.6, phase: 0.5 }],
     crabs: [{ x: 0, y: 2.5, z: -58.5, patrolAxis: 'x', range: 3.0, speed: 2.1, phase: 1.1 }],
+    evilChickens: [
+      { x: 0, y: 2.8, z: -70.0, patrolAxis: 'x', range: 2.5, speed: 2.8, phase: 0.5 },
+    ],
     golems: [],
     boss: {
       name: 'Rey Dragón de las Nubes',
@@ -1813,3 +2773,65 @@ export const LEVELS: LevelDef[] = [
     windmills: [],
   },
 ];
+
+// Attach curated mystery power-up boxes (escudo mágico, imán de monedas, salto triple)
+// safely on solid platforms across all 17 levels and inside every boss arena.
+for (const lvl of LEVELS) {
+  if (lvl.powerUps && lvl.powerUps.length > 0) continue;
+  const boxes: NonNullable<LevelDef['powerUps']> = [];
+  const startPlat = lvl.platforms[0];
+  const cp = lvl.checkpoints[0];
+  const arena = lvl.boss ? lvl.platforms[lvl.platforms.length - 1] : null;
+
+  if (lvl.boss && arena) {
+    // Checkpoint magnet box before the boss arena
+    if (cp) {
+      boxes.push({
+        x: cp.x + 3.0,
+        y: cp.y,
+        z: cp.z - 1.4,
+        kind: 'magnet',
+      });
+    }
+    // Boss arena corner mystery boxes (shield on left, triple jump on right)
+    boxes.push({
+      x: arena.x - 3.6,
+      y: arena.y,
+      z: arena.z + 5.6,
+      kind: 'shield',
+    });
+    boxes.push({
+      x: arena.x + 3.6,
+      y: arena.y,
+      z: arena.z + 5.6,
+      kind: 'tripleJump',
+    });
+  } else {
+    // Early magnet box near start island edge (fun immediate coin pull!)
+    if (startPlat) {
+      boxes.push({
+        x: startPlat.x + 2.4,
+        y: startPlat.y,
+        z: startPlat.z - 2.2,
+        kind: 'magnet',
+      });
+    }
+    // Mid-level triple jump box at checkpoint island
+    if (cp) {
+      boxes.push({
+        x: cp.x - 2.6,
+        y: cp.y,
+        z: cp.z - 1.2,
+        kind: 'tripleJump',
+      });
+      // Shield box on the opposite side of checkpoint for tough late stretches
+      boxes.push({
+        x: cp.x + 2.6,
+        y: cp.y,
+        z: cp.z - 1.2,
+        kind: 'shield',
+      });
+    }
+  }
+  lvl.powerUps = boxes;
+}

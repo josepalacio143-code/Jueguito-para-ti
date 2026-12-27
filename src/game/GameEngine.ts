@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoundEffects } from './audio';
 import {
+  applyCharacterOutfit,
   buildCharacterRig,
   updateCharacterAnimation,
+  updateCharacterAuras,
   type CharacterRig,
 } from './characters';
 import { LEVELS } from './levels';
@@ -12,11 +14,14 @@ import {
   type ProceduralTextureSet,
 } from './textures';
 import {
+  BOSS_LEVEL_INDICES,
+  OUTFITS,
   loadSavedProgress,
   saveProgress,
   type CharacterId,
   type GameMode,
   type HudSnapshot,
+  type OutfitId,
   type SavedProgress,
 } from './types';
 import {
@@ -157,6 +162,17 @@ export class GameEngine {
   private lastBonkToast = '';
   private toastTimer = 0;
 
+  // Power-ups & Boss Rush state
+  private shieldActive = false;
+  private magnetTimer = 0;
+  private tripleJumpTimer = 0;
+  private bossRushActive = false;
+  private bossRushIndex = 0;
+  private bossRushElapsed = 0;
+  private bossRushTotalScore = 0;
+  private bossRushNewRecord = false;
+  private bossRushAdvanceTimer = 0;
+
   // Input state
   private keys = new Set<string>();
   private touchMove = { x: 0, z: 0 };
@@ -174,7 +190,7 @@ export class GameEngine {
 
     this.saved = loadSavedProgress(LEVELS.length);
     this.activeChar = this.saved.preferredCharacter;
-    this.audio = new SoundEffects(this.saved.muted);
+    this.audio = new SoundEffects(this.saved.muted, this.saved.musicMuted);
 
     // 1. Renderer setup
     this.renderer = new THREE.WebGLRenderer({
@@ -198,6 +214,7 @@ export class GameEngine {
     // 2. Scene, Environment, Lighting & Sky
     this.scene = new THREE.Scene();
     const initLvl = LEVELS[0];
+    this.scene.background = new THREE.Color(initLvl.fogColor);
     this.scene.fog = new THREE.FogExp2(initLvl.fogColor, initLvl.fogDensity);
 
     // Mandatory studio PBR environment map (works identically on software GL & GPU)
@@ -251,6 +268,8 @@ export class GameEngine {
 
     this.gregorioRig = buildCharacterRig('gregorio', this.textures);
     this.gisselleRig = buildCharacterRig('gisselle', this.textures);
+    applyCharacterOutfit(this.gregorioRig, this.saved.selectedOutfitGregorio);
+    applyCharacterOutfit(this.gisselleRig, this.saved.selectedOutfitGisselle);
     this.scene.add(this.gregorioRig.root, this.gregorioRig.shadowMesh);
     this.scene.add(this.gisselleRig.root, this.gisselleRig.shadowMesh);
 
@@ -308,6 +327,7 @@ export class GameEngine {
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
   }
 
   private unbindEvents(): void {
@@ -316,10 +336,28 @@ export class GameEngine {
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleBlur);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
   }
 
   private handleContextLost = (e: Event): void => {
     e.preventDefault();
+    this.keys.clear();
+    this.touchMove.x = 0;
+    this.touchMove.z = 0;
+    if (this.mode === 'playing') {
+      this.mode = 'paused';
+      this.lastBonkToast = 'Gráficos pausados temporalmente';
+      this.toastTimer = 3.0;
+      this.pushHud(true);
+    }
+  };
+
+  private handleContextRestored = (): void => {
+    if (this.disposed) return;
+    this.lastTime = performance.now();
+    this.lastBonkToast = 'Gráficos restaurados';
+    this.toastTimer = 2.0;
+    this.pushHud(true);
   };
 
   private handleResize = (): void => {
@@ -505,29 +543,81 @@ export class GameEngine {
     }
   }
 
+  private getTotalStars(): number {
+    return this.saved.bestStars.reduce((sum, s) => sum + s, 0);
+  }
+
+  private getMaxHearts(): number {
+    return this.bossRushActive ? 5 : MAX_HEARTS;
+  }
+
+  public selectOutfit(outfitId: OutfitId, targetChar: CharacterId = this.activeChar): void {
+    const meta = OUTFITS.find((o) => o.id === outfitId);
+    if (!meta) return;
+    if (this.getTotalStars() < meta.starsRequired) return;
+    this.audio.unlock();
+    this.saved.selectedOutfit = outfitId;
+    if (targetChar === 'gregorio') {
+      this.saved.selectedOutfitGregorio = outfitId;
+    } else {
+      this.saved.selectedOutfitGisselle = outfitId;
+    }
+    saveProgress(this.saved);
+    const targetRig = targetChar === 'gregorio' ? this.gregorioRig : this.gisselleRig;
+    applyCharacterOutfit(targetRig, outfitId);
+    this.audio.playPowerUp();
+    const pos = targetRig.root.position;
+    this.spawnBurst(pos.x, pos.y + 1.1, pos.z, 0xffd54f, 14, 4.4, 0.78, 5);
+    this.pushHud(true);
+  }
+
   public selectLevel(index: number): void {
     const clamped = Math.max(0, Math.min(LEVELS.length - 1, index));
     this.audio.unlock();
+    this.bossRushActive = false;
     this.loadLevel(clamped, this.mode === 'title' ? 'title' : 'playing');
   }
 
   public startGame(): void {
     this.audio.unlock();
+    this.bossRushActive = false;
     this.loadLevel(this.levelIndex, 'playing');
+  }
+
+  public startBossRush(): void {
+    this.audio.unlock();
+    this.bossRushActive = true;
+    this.bossRushIndex = 0;
+    this.bossRushElapsed = 0;
+    this.bossRushTotalScore = 0;
+    this.bossRushNewRecord = false;
+    this.bossRushAdvanceTimer = 0;
+    this.hearts = 5;
+    this.loadLevel(BOSS_LEVEL_INDICES[0], 'playing', true);
   }
 
   public restartLevel(): void {
     this.audio.unlock();
+    if (this.bossRushActive) {
+      this.startBossRush();
+      return;
+    }
     this.loadLevel(this.levelIndex, 'playing');
   }
 
   public nextLevel(): void {
     this.audio.unlock();
+    if (this.bossRushActive) {
+      this.startBossRush();
+      return;
+    }
     const nextIdx = (this.levelIndex + 1) % LEVELS.length;
     this.loadLevel(nextIdx, 'playing');
   }
 
   public returnToTitle(): void {
+    this.bossRushActive = false;
+    this.bossRushAdvanceTimer = 0;
     this.loadLevel(this.levelIndex, 'title');
   }
 
@@ -553,6 +643,35 @@ export class GameEngine {
       this.audio.playCoin(1);
     }
     this.pushHud(true);
+  }
+
+  public toggleMusicMute(): void {
+    const next = !this.audio.isMusicMuted();
+    this.audio.setMusicMuted(next);
+    this.saved.musicMuted = next;
+    saveProgress(this.saved);
+    if (!next) {
+      this.audio.unlock();
+      this.syncMusicState();
+    }
+    this.pushHud(true);
+  }
+
+  private syncMusicState(): void {
+    if (this.mode === 'paused') {
+      this.audio.setMusicPaused(true);
+      return;
+    }
+    this.audio.setMusicPaused(false);
+    if (this.mode === 'title') {
+      this.audio.setMusicTrack('title');
+    } else if (this.mode === 'victory' || this.mode === 'gameover') {
+      this.audio.setMusicTrack('none');
+    } else if (this.bossRushActive || (this.world?.boss && this.world.boss.active && !this.world.boss.defeated)) {
+      this.audio.setMusicTrack('boss');
+    } else {
+      this.audio.setMusicTrack('normal');
+    }
   }
 
   // Touch inputs
@@ -590,7 +709,7 @@ export class GameEngine {
     this.spawnBurst(this.leader.x, this.leader.y + 0.65, this.leader.z, 0xffffff, 7, 3.8);
   }
 
-  private loadLevel(index: number, nextMode: GameMode): void {
+  private loadLevel(index: number, nextMode: GameMode, preserveBossRushStats = false): void {
     if (this.world) {
       this.scene.remove(this.world.group);
       this.world.dispose();
@@ -602,7 +721,11 @@ export class GameEngine {
 
     this.skyDome.updateColors(lvl.skyTop, lvl.skyMid, lvl.skyHorizon);
     this.scene.fog = new THREE.FogExp2(lvl.fogColor, lvl.fogDensity);
-    this.scene.background = new THREE.Color(lvl.fogColor);
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.set(lvl.fogColor);
+    } else {
+      this.scene.background = new THREE.Color(lvl.fogColor);
+    }
 
     this.world = buildLevelWorld(lvl, this.textures);
     this.scene.add(this.world.group);
@@ -612,8 +735,13 @@ export class GameEngine {
     this.mode = nextMode;
     this.elapsed = 0;
     this.coinsCollected = 0;
-    this.score = 0;
-    this.hearts = MAX_HEARTS;
+    if (!preserveBossRushStats) {
+      this.score = 0;
+      this.hearts = this.getMaxHearts();
+    } else {
+      this.score = this.bossRushTotalScore;
+      this.hearts = Math.min(5, Math.max(1, this.hearts));
+    }
     this.combo = 0;
     this.comboTimer = 0;
     this.starsEarned = 0;
@@ -626,12 +754,22 @@ export class GameEngine {
     this.hitstopTimer = 0;
     this.shakeIntensity = 0;
     this.camYaw = 0;
+    this.shieldActive = false;
+    this.magnetTimer = 0;
+    this.tripleJumpTimer = 0;
+    this.bossRushAdvanceTimer = 0;
     this.lastBonkToast = '';
     this.toastTimer = 0;
     this.goalRevealActive = false;
     this.goalRevealProgress = lvl.hideGoalUntilBossDefeated ? 0 : 1;
 
-    this.checkpointPos = { ...lvl.spawn };
+    // In Boss Rush, spawn directly inside the royal boss arena facing the boss!
+    const arenaPlat = this.bossRushActive && lvl.boss ? lvl.platforms[lvl.platforms.length - 1] : null;
+    const spawnPos = arenaPlat
+      ? { x: arenaPlat.x, y: arenaPlat.y, z: arenaPlat.z + 6.8 }
+      : { ...lvl.spawn };
+
+    this.checkpointPos = { ...spawnPos };
 
     if (nextMode === 'title') {
       // Showcase both Gregorio & Gisselle standing side-by-side facing camera!
@@ -644,14 +782,18 @@ export class GameEngine {
       this.gisselleRig.root.position.set(0.95, lvl.spawn.y, lvl.spawn.z);
       this.gisselleRig.root.rotation.y = -0.14;
     } else {
-      this.leader = this.createActor(lvl.spawn.x, lvl.spawn.y, lvl.spawn.z);
-      this.leader.yaw = Math.PI; // Facing -Z into the course!
-      this.companion = this.createActor(lvl.spawn.x, lvl.spawn.y, lvl.spawn.z + FOLLOW_DISTANCE);
+      this.leader = this.createActor(spawnPos.x, spawnPos.y, spawnPos.z);
+      this.leader.yaw = Math.PI; // Facing -Z into the course / boss!
+      this.companion = this.createActor(spawnPos.x, spawnPos.y, spawnPos.z + FOLLOW_DISTANCE);
       this.companion.yaw = Math.PI;
-      this.resetLeaderTrailBehind(lvl.spawn.x, lvl.spawn.y, lvl.spawn.z, Math.PI, null);
+      this.resetLeaderTrailBehind(spawnPos.x, spawnPos.y, spawnPos.z, Math.PI, null);
       // Snap camera behind player smoothly at level start
-      this.camera.position.set(lvl.spawn.x, lvl.spawn.y + 5.6, lvl.spawn.z + 9.6);
-      this.camera.lookAt(lvl.spawn.x, lvl.spawn.y + 1.6, lvl.spawn.z - 2.0);
+      this.camera.position.set(spawnPos.x, spawnPos.y + 5.6, spawnPos.z + 9.6);
+      this.camera.lookAt(spawnPos.x, spawnPos.y + 1.6, spawnPos.z - 2.0);
+      if (this.bossRushActive && lvl.boss) {
+        this.lastBonkToast = `Jefe ${this.bossRushIndex + 1}/${BOSS_LEVEL_INDICES.length}: ${lvl.boss.name}`;
+        this.toastTimer = 2.2;
+      }
     }
 
     this.gregorioRig.flashTimer = 0;
@@ -803,6 +945,14 @@ export class GameEngine {
       if (coin.collected) continue;
       coin.mesh.rotation.y += dt * 2.9;
       coin.mesh.position.y = coin.baseY + Math.sin(t * 3.1 + coin.phase) * 0.14;
+    }
+
+    // Hovering mystery power-up boxes
+    for (const box of this.world.powerUpBoxes) {
+      if (box.opened) continue;
+      box.mesh.rotation.y += dt * 1.45;
+      box.mesh.position.y = box.baseY + Math.sin(t * 2.8 + box.phase) * 0.14;
+      box.ring.rotation.z += dt * 2.4;
     }
 
     // Floating hearts
@@ -1068,6 +1218,31 @@ export class GameEngine {
       c.rightWing.rotation.z = 0.12 + Math.abs(wingFlap);
     }
 
+    // Evil black chickens (Gallinas Malvadas: glowing yellow eyes, angry hop patrol!)
+    for (const ec of this.world.evilChickens) {
+      if (!ec.alive) continue;
+      const offset = Math.sin(t * ec.def.speed + ec.phase) * ec.def.range;
+      const dir = Math.cos(t * ec.def.speed + ec.phase) >= 0 ? 1 : -1;
+      const hopWave = Math.abs(Math.sin(t * 7.8 + ec.phase));
+      const playerNear = Math.hypot(player.x - ec.x, player.z - ec.z) < 6.2 && Math.abs(player.y - ec.y) < 2.2;
+      if (ec.def.patrolAxis === 'x') {
+        ec.x = ec.def.x + offset;
+        ec.z = ec.def.z;
+        ec.group.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        ec.z = ec.def.z + offset;
+        ec.x = ec.def.x;
+        ec.group.rotation.y = dir > 0 ? 0 : Math.PI;
+      }
+      ec.y = ec.def.y + hopWave * (playerNear ? 0.36 : 0.18);
+      ec.group.position.set(ec.x, ec.y, ec.z);
+      const wingFlap = Math.sin(t * (playerNear ? 24 : 15) + ec.phase) * 0.55;
+      ec.leftWing.rotation.z = -0.16 - Math.abs(wingFlap);
+      ec.rightWing.rotation.z = 0.16 + Math.abs(wingFlap);
+      ec.bodyGroup.rotation.x = playerNear ? 0.18 : 0.06;
+      ec.eyeMat.emissiveIntensity = playerNear ? 1.65 : 1.05;
+    }
+
     // Crystal Golems (Level 4 new villain: fist-slam shockwave ring + dizzy crown opening!)
     for (const g of this.world.golems) {
       if (!g.alive) continue;
@@ -1158,7 +1333,7 @@ export class GameEngine {
       g.group.position.set(g.x, g.y, g.z);
     }
 
-    // Royal Bosses (Levels 3, 5, 7, 9, and Final Dragon on Level 10!)
+    // Royal Bosses (Levels 3, 5, 7, 9, 11, 13, 15, and Final Dragon on Level 17!)
     const boss = this.world.boss;
     if (boss) {
       if (boss.defeated) {
@@ -1275,10 +1450,16 @@ export class GameEngine {
             boss.stateTimer -= dt;
             if (boss.stateTimer <= 0 && boss.hurtTimer <= 0) {
               if (boss.nextAttack === 'fire') {
-                // Beetle & Wolf alternate between fast lunge charge and shockwave/orbs!
-                if ((boss.kind === 'beetle_king' || boss.kind === 'wolf_king') && boss.hp > 1) {
+                // Beetle, Wolf, Bee Queen & Chicken King alternate between fast lunge charge and shockwave/orbs!
+                if (
+                  (boss.kind === 'beetle_king' ||
+                    boss.kind === 'wolf_king' ||
+                    boss.kind === 'chicken_king' ||
+                    boss.kind === 'bee_queen') &&
+                  boss.hp > 1
+                ) {
                   boss.state = 'charge_windup';
-                  boss.stateTimer = 0.58;
+                  boss.stateTimer = 0.56;
                 } else {
                   boss.state = 'fire_windup';
                   boss.stateTimer = 0.6;
@@ -1287,7 +1468,7 @@ export class GameEngine {
                 this.audio.playBossRoar();
               } else {
                 boss.state = 'slam_leap';
-                boss.stateTimer = boss.kind === 'golem_king' ? 0.85 : 0.92;
+                boss.stateTimer = boss.kind === 'golem_king' || boss.kind === 'crab_king' ? 0.85 : 0.92;
                 boss.nextAttack = 'fire';
               }
             }
@@ -1307,20 +1488,36 @@ export class GameEngine {
             }
           } else if (boss.state === 'charge_dash') {
             boss.stateTimer -= dt;
-            const spd = (boss.kind === 'wolf_king' ? (boss.def.stronger ? 11.8 : 10.6) : 9.0) * fury;
+            const spd =
+              (boss.kind === 'wolf_king'
+                ? boss.def.stronger
+                  ? 11.8
+                  : 10.6
+                : boss.kind === 'chicken_king'
+                  ? 10.8
+                  : boss.kind === 'bee_queen'
+                    ? 10.4
+                    : 9.0) * fury;
             const next = clampArena(
               boss.x + boss.chargeDirX * spd * dt,
               boss.z + boss.chargeDirZ * spd * dt
             );
             boss.x = next.x;
             boss.z = next.z;
-            boss.jumpY = Math.abs(Math.sin(t * 16)) * 0.22;
+            boss.jumpY =
+              boss.kind === 'bee_queen'
+                ? 0.45 + Math.sin(t * 14) * 0.16
+                : Math.abs(Math.sin(t * 16)) * 0.22;
             if (boss.stateTimer <= 0 || next.clamped) {
               this.shakeIntensity = Math.max(this.shakeIntensity, 0.28);
               boss.state = 'dizzy';
-              boss.stateTimer = boss.hp === 1 ? 1.55 : boss.def.stronger ? 1.95 : 2.15;
+              boss.stateTimer = boss.hp === 1 ? 1.55 : boss.def.stronger ? 1.95 : 2.1;
               if (boss.kind === 'wolf_king' && (boss.def.stronger || boss.hp <= 2)) {
                 fireBossOrbs(boss.def.stronger && boss.hp <= 2 ? [-0.3, 0, 0.3] : [-0.24, 0.24], boss.def.stronger ? 8.2 : 7.4);
+              } else if (boss.kind === 'bee_queen') {
+                fireBossOrbs(boss.hp <= 2 ? [-0.26, 0, 0.26] : [-0.2, 0.2], 7.4);
+              } else if (boss.kind === 'chicken_king') {
+                fireBossOrbs(boss.hp <= 2 ? [-0.28, 0, 0.28] : [-0.22, 0.22], 7.8);
               }
             }
           } else if (boss.state === 'fire_windup') {
@@ -1333,23 +1530,33 @@ export class GameEngine {
             }
             if (boss.stateTimer <= 0) {
               const spreads =
-                boss.kind === 'golem_king'
-                  ? [-0.36, 0, 0.36]
-                  : boss.kind === 'dragon_king' && boss.hp <= 2
+                boss.kind === 'golem_king' || boss.kind === 'crab_king'
+                  ? [-0.34, 0, 0.34]
+                  : (boss.kind === 'dragon_king' || boss.kind === 'bee_queen' || boss.kind === 'chicken_king') &&
+                      boss.hp <= 2
                     ? [-0.28, 0, 0.28]
-                    : boss.kind === 'frog_king'
+                    : boss.kind === 'frog_king' || boss.kind === 'bee_queen'
                       ? [-0.22, 0.22]
                       : [0];
-              const spd = boss.hp <= 1 ? 8.6 : boss.kind === 'frog_king' ? 6.4 : 7.4;
+              const spd = boss.hp <= 1 ? 8.6 : boss.kind === 'frog_king' ? 6.4 : 7.5;
               fireBossOrbs(spreads, spd);
               boss.state = 'dizzy';
               boss.stateTimer = boss.hp === 1 ? 1.55 : 2.1;
             }
           } else if (boss.state === 'slam_leap') {
             boss.stateTimer -= dt;
-            const total = boss.kind === 'golem_king' ? 0.85 : 0.92;
+            const total = boss.kind === 'golem_king' || boss.kind === 'crab_king' ? 0.85 : 0.92;
             const u = 1 - Math.max(0, boss.stateTimer / total);
-            const jumpAmp = boss.kind === 'frog_king' ? 5.2 : boss.kind === 'golem_king' ? 1.4 : 4.2;
+            const jumpAmp =
+              boss.kind === 'frog_king'
+                ? 5.2
+                : boss.kind === 'bee_queen'
+                  ? 4.6
+                  : boss.kind === 'chicken_king'
+                    ? 4.4
+                    : boss.kind === 'golem_king' || boss.kind === 'crab_king'
+                      ? 1.5
+                      : 4.2;
             boss.jumpY = Math.sin(u * Math.PI) * jumpAmp;
             if (boss.leftArm && boss.rightArm) {
               boss.leftArm.rotation.x = THREE.MathUtils.damp(boss.leftArm.rotation.x, -2.6, 12, dt);
@@ -1429,7 +1636,7 @@ export class GameEngine {
       }
     }
 
-    // Smooth rising Victory Flag animation after defeating the Level 5 boss!
+    // Smooth rising Victory Flag animation after defeating a royal boss!
     if (this.goalRevealActive && this.goalRevealProgress < 1) {
       this.goalRevealProgress = Math.min(1, this.goalRevealProgress + dt * 0.85);
       const easeOutBack = 1 + 2.1 * Math.pow(this.goalRevealProgress - 1, 3) + 1.1 * Math.pow(this.goalRevealProgress - 1, 2);
@@ -1619,7 +1826,8 @@ export class GameEngine {
       }
     }
 
-    // Jump + Double Jump with coyote time & input buffering
+    // Jump + Double Jump (+ Triple Jump when power-up is active!)
+    const maxJumps = this.tripleJumpTimer > 0 ? 3 : 2;
     if (this.jumpBufferTimer > 0) {
       if (this.coyoteTimer > 0) {
         p.vy = JUMP_VEL;
@@ -1632,15 +1840,21 @@ export class GameEngine {
         p.squashY = 1.28;
         this.audio.playJump(false);
         this.spawnBurst(p.x, p.y + 0.1, p.z, 0xf2eee4, 6, 2.5, 0.75, 6);
-      } else if (this.jumpsUsed < 2) {
-        p.vy = DOUBLE_JUMP_VEL;
+      } else if (this.jumpsUsed < maxJumps) {
+        const isTriple = this.jumpsUsed === 2;
+        p.vy = isTriple ? DOUBLE_JUMP_VEL + 1.4 : DOUBLE_JUMP_VEL;
         this.jumpBufferTimer = 0;
-        this.jumpsUsed = 2;
-        p.squashX = 0.8;
-        p.squashY = 1.24;
+        this.jumpsUsed += 1;
+        p.squashX = isTriple ? 0.74 : 0.8;
+        p.squashY = isTriple ? 1.32 : 1.24;
         this.getLeaderRig().spinAngle = Math.PI * 2;
-        this.audio.playJump(true);
-        this.spawnBurst(p.x, p.y + 0.2, p.z, 0xfff5b0, 9, 3.6, 0.7, 3);
+        if (isTriple) {
+          this.audio.playTripleJump();
+          this.spawnBurst(p.x, p.y + 0.2, p.z, 0xd966ff, 14, 4.6, 0.78, 3);
+        } else {
+          this.audio.playJump(true);
+          this.spawnBurst(p.x, p.y + 0.2, p.z, 0xfff5b0, 9, 3.6, 0.7, 3);
+        }
       }
     }
 
@@ -1904,12 +2118,24 @@ export class GameEngine {
     const c = this.companion;
     const lvl = LEVELS[this.levelIndex];
 
-    // 1. Coins (both Gregorio & Gisselle collect cooperatively!)
+    // 1. Coins (both Gregorio & Gisselle collect cooperatively + magnet pull!)
     for (const coin of this.world.coins) {
       if (coin.collected) continue;
-      const dLead = Math.hypot(p.x - coin.def.x, p.y + 0.8 - coin.mesh.position.y, p.z - coin.def.z);
-      const dComp = Math.hypot(c.x - coin.def.x, c.y + 0.8 - coin.mesh.position.y, c.z - coin.def.z);
-      if (dLead < 1.15 || dComp < 1.0) {
+      if (this.magnetTimer > 0) {
+        const mx = p.x - coin.mesh.position.x;
+        const mz = p.z - coin.mesh.position.z;
+        const my = p.y + 0.8 - coin.mesh.position.y;
+        const md = Math.hypot(mx, my, mz);
+        if (md > 0.2 && md < 10.5) {
+          const pull = Math.min(md, 0.28 + (10.5 - md) * 0.035);
+          coin.mesh.position.x += (mx / md) * pull;
+          coin.mesh.position.z += (mz / md) * pull;
+          coin.baseY += (my / md) * pull * 0.85;
+        }
+      }
+      const dLead = Math.hypot(p.x - coin.mesh.position.x, p.y + 0.8 - coin.mesh.position.y, p.z - coin.mesh.position.z);
+      const dComp = Math.hypot(c.x - coin.mesh.position.x, c.y + 0.8 - coin.mesh.position.y, c.z - coin.mesh.position.z);
+      if (dLead < 1.2 || dComp < 1.05) {
         coin.collected = true;
         coin.mesh.visible = false;
         this.coinsCollected += 1;
@@ -1918,24 +2144,52 @@ export class GameEngine {
         const pts = 100 + Math.min(this.combo - 1, 5) * 20;
         this.score += pts;
         this.audio.playCoin(this.combo);
-        this.spawnBurst(coin.def.x, coin.mesh.position.y, coin.def.z, 0xffd740, 8, 4.4, 0.72, 6);
+        this.spawnBurst(coin.mesh.position.x, coin.mesh.position.y, coin.mesh.position.z, 0xffd740, 8, 4.4, 0.72, 6);
         this.pushHud(true);
       }
     }
 
     // 2. Duo Hearts
+    const maxHearts = this.getMaxHearts();
     for (const h of this.world.hearts) {
       if (h.collected) continue;
       const dLead = Math.hypot(p.x - h.def.x, p.y + 0.85 - h.mesh.position.y, p.z - h.def.z);
       if (dLead < 1.25) {
         h.collected = true;
         h.mesh.visible = false;
-        if (this.hearts < MAX_HEARTS) this.hearts += 1;
+        if (this.hearts < maxHearts) this.hearts += 1;
         this.score += 250;
         this.audio.playHeart();
         this.spawnBurst(h.def.x, h.mesh.position.y, h.def.z, 0xff5a6b, 14, 5.2, 0.85, 5);
         this.lastBonkToast = '+1 Corazón';
         this.toastTimer = 1.6;
+        this.pushHud(true);
+      }
+    }
+
+    // 2b. Mystery Power-Up Boxes (shield / magnet / tripleJump)
+    for (const box of this.world.powerUpBoxes) {
+      if (box.opened) continue;
+      const dXZ = Math.hypot(p.x - box.def.x, p.z - box.def.z);
+      if (dXZ < 1.25 && Math.abs(p.y + 0.75 - box.mesh.position.y) < 1.5) {
+        box.opened = true;
+        box.mesh.visible = false;
+        this.score += 200;
+        this.audio.playPowerUp();
+        if (box.def.kind === 'shield') {
+          this.shieldActive = true;
+          this.lastBonkToast = '¡Escudo Mágico!';
+          this.spawnBurst(box.def.x, box.mesh.position.y, box.def.z, 0x38d9ff, 18, 5.8, 0.9, 6);
+        } else if (box.def.kind === 'magnet') {
+          this.magnetTimer = 12.0;
+          this.lastBonkToast = '¡Imán de Monedas! (12s)';
+          this.spawnBurst(box.def.x, box.mesh.position.y, box.def.z, 0xffd147, 18, 5.8, 0.9, 6);
+        } else {
+          this.tripleJumpTimer = 14.0;
+          this.lastBonkToast = '¡Salto Triple! (14s)';
+          this.spawnBurst(box.def.x, box.mesh.position.y, box.def.z, 0xd966ff, 18, 5.8, 0.9, 6);
+        }
+        this.toastTimer = 2.0;
         this.pushHud(true);
       }
     }
@@ -2075,6 +2329,33 @@ export class GameEngine {
       }
     }
 
+    // 5d1. Evil Black Chickens (Gallinas Malvadas — 1 stomp, black & yellow feather burst!)
+    for (const ec of this.world.evilChickens) {
+      if (!ec.alive) continue;
+      const distXZ = Math.hypot(p.x - ec.x, p.z - ec.z);
+      if (distXZ < 0.95 && Math.abs(p.y - ec.y) < 1.05) {
+        if (p.vy < -0.7 && p.y > ec.y + 0.34) {
+          ec.alive = false;
+          ec.group.visible = false;
+          p.vy = 12.2;
+          this.jumpsUsed = 1;
+          p.squashX = 1.3;
+          p.squashY = 0.72;
+          this.hitstopTimer = 0.055;
+          this.shakeIntensity = 0.24;
+          this.score += 350;
+          this.audio.playStomp();
+          this.spawnBurst(ec.x, ec.y + 0.55, ec.z, 0x24262e, 10, 5.2, 0.9, 10);
+          this.spawnBurst(ec.x, ec.y + 0.7, ec.z, 0xffe433, 6, 4.6, 0.75, 6);
+          this.lastBonkToast = '+350';
+          this.toastTimer = 1.1;
+          this.pushHud(true);
+        } else {
+          this.takeDamage(p.x - ec.x, p.z - ec.z);
+        }
+      }
+    }
+
     // 5d2. Hovering Bees (Abeja Guardiana — 1 stomp, no boss!)
     for (const bee of this.world.bees) {
       if (!bee.alive) continue;
@@ -2175,7 +2456,7 @@ export class GameEngine {
       }
     }
 
-    // 5f. Royal Bosses (Levels 3, 5, 7, 9, and Final Dragon on Level 10!)
+    // 5f. Royal Bosses (Levels 3, 5, 7, 9, 11, 13, 15, and Final Dragon on Level 17!)
     const boss = this.world.boss;
     if (boss && !boss.defeated && boss.active) {
       if (boss.shockActive) {
@@ -2222,7 +2503,16 @@ export class GameEngine {
               this.audio.playFlagAppear();
               this.spawnBurst(boss.x, bossTopY + 1.8, boss.z, boss.orbColor, 30, 8.2, 1.25, 18);
               this.spawnBurst(lvl.goal.x, lvl.goal.y + 2.5, lvl.goal.z, 0xfff3a1, 24, 7.0, 1.15, 14);
-              this.lastBonkToast = `¡${boss.def.name} derrotado! ¡Corre a la bandera!`;
+              if (this.bossRushActive) {
+                this.bossRushTotalScore = this.score;
+                const isLast = this.bossRushIndex >= BOSS_LEVEL_INDICES.length - 1;
+                this.bossRushAdvanceTimer = 1.5;
+                this.lastBonkToast = isLast
+                  ? `¡${boss.def.name} derrotado! ¡VICTORIA!`
+                  : `¡${boss.def.name} derrotado! Siguiente jefe...`;
+              } else {
+                this.lastBonkToast = `¡${boss.def.name} derrotado! ¡Corre a la bandera!`;
+              }
               this.toastTimer = 3.2;
             } else {
               boss.hurtTimer = 1.15;
@@ -2302,7 +2592,7 @@ export class GameEngine {
       }
     }
 
-    // 10. Victory Goal Arch! (Hidden/locked on Level 5 until the final boss is defeated)
+    // 10. Victory Goal Arch! (Hidden/locked on boss levels until the boss is defeated)
     const goalUnlocked =
       !lvl.hideGoalUntilBossDefeated ||
       (Boolean(this.world.boss?.defeated) && this.goalRevealProgress >= 0.65);
@@ -2316,6 +2606,26 @@ export class GameEngine {
 
   private takeDamage(dirX: number, dirZ: number): void {
     if (this.invulnTimer > 0 || this.mode !== 'playing') return;
+
+    // Magic shield absorbs 1 hit cleanly!
+    if (this.shieldActive) {
+      this.shieldActive = false;
+      this.invulnTimer = 1.4;
+      this.hitstopTimer = 0.05;
+      this.shakeIntensity = 0.25;
+      this.audio.playShieldBreak();
+      const len = Math.hypot(dirX, dirZ) || 1;
+      this.leader.vx = (dirX / len) * 5.2;
+      this.leader.vz = (dirZ / len) * 5.2;
+      this.leader.vy = 5.4;
+      this.leader.grounded = false;
+      this.spawnBurst(this.leader.x, this.leader.y + 0.9, this.leader.z, 0x38d9ff, 18, 6.2, 0.9, 6);
+      this.lastBonkToast = '¡Escudo absorbió el golpe!';
+      this.toastTimer = 1.6;
+      this.pushHud(true);
+      return;
+    }
+
     this.hearts -= 1;
     this.combo = 0;
     this.invulnTimer = 1.65;
@@ -2386,7 +2696,56 @@ export class GameEngine {
     this.pushHud(true);
   }
 
+  private handleBossRushVictory(): void {
+    if (this.mode === 'victory') return;
+    this.mode = 'victory';
+    this.keys.clear();
+    this.bossRushAdvanceTimer = 0;
+
+    const totalTime = this.bossRushElapsed;
+    const prevBest = this.saved.bestBossRushTime;
+    const isRecord = prevBest === null || totalTime < prevBest;
+    this.bossRushNewRecord = isRecord;
+    if (isRecord) {
+      this.saved.bestBossRushTime = totalTime;
+    }
+    this.saved.bossRushWins += 1;
+    this.score = this.bossRushTotalScore + this.hearts * 400;
+    saveProgress(this.saved);
+
+    this.audio.playVictory();
+    const lvl = LEVELS[this.levelIndex];
+    this.leader.x = lvl.goal.x - 0.95;
+    this.leader.y = lvl.goal.y;
+    this.leader.z = lvl.goal.z + 1.2;
+    this.leader.yaw = 0;
+    this.companion.x = lvl.goal.x + 0.95;
+    this.companion.y = lvl.goal.y;
+    this.companion.z = lvl.goal.z + 1.2;
+    this.companion.yaw = 0;
+    const confetti = [0xffd54f, 0xff6b81, 0x38d9ff, 0xd966ff, 0x81c784, 0xffffff];
+    for (const c of confetti) {
+      this.spawnBurst(lvl.goal.x, lvl.goal.y + 2.8, lvl.goal.z + 0.8, c, 14, 7.6, 1.0, 7);
+    }
+    this.pushHud(true);
+  }
+
+  private advanceBossRush(): void {
+    if (!this.bossRushActive) return;
+    if (this.bossRushIndex >= BOSS_LEVEL_INDICES.length - 1) {
+      this.handleBossRushVictory();
+      return;
+    }
+    this.bossRushIndex += 1;
+    this.hearts = Math.min(5, this.hearts + 1); // Heal +1 heart between bosses
+    this.loadLevel(BOSS_LEVEL_INDICES[this.bossRushIndex], 'playing', true);
+  }
+
   private handleVictory(): void {
+    if (this.bossRushActive) {
+      this.advanceBossRush();
+      return;
+    }
     if (this.mode === 'victory') return;
     this.mode = 'victory';
     this.keys.clear();
@@ -2453,6 +2812,15 @@ export class GameEngine {
       this.dashTimer > 0
     );
 
+    updateCharacterAuras(
+      lRig,
+      this.worldTime,
+      isTitle || isVictory ? 0 : lSpeedRatio,
+      this.shieldActive,
+      this.magnetTimer > 0,
+      this.tripleJumpTimer > 0
+    );
+
     // Companion
     cRig.root.position.set(this.companion.x, this.companion.y, this.companion.z);
     cRig.root.rotation.y = isTitle ? (this.activeChar === 'gregorio' ? -0.14 : 0.14) : this.companion.yaw;
@@ -2468,6 +2836,7 @@ export class GameEngine {
       isTitle,
       false
     );
+    updateCharacterAuras(cRig, this.worldTime, isTitle || isVictory ? 0 : cSpeedRatio, false, false, false);
 
     // Dynamic ground-projected contact shadows!
     const updateShadow = (rig: CharacterRig, actor: ActorState) => {
@@ -2548,6 +2917,7 @@ export class GameEngine {
     const now = performance.now();
     if (!force && now - this.lastHudPush < 90) return;
     this.lastHudPush = now;
+    this.syncMusicState();
     const lvl = LEVELS[this.levelIndex];
     const totalDist = Math.max(1, Math.abs(lvl.goal.z - lvl.spawn.z));
     const currentDist = Math.max(0, lvl.spawn.z - this.leader.z);
@@ -2563,16 +2933,33 @@ export class GameEngine {
       totalCoins: lvl.coins.length,
       score: this.score,
       hearts: this.hearts,
-      maxHearts: MAX_HEARTS,
+      maxHearts: this.getMaxHearts(),
       elapsed: this.elapsed,
       combo: this.combo,
       muted: this.audio.isMuted(),
+      musicMuted: this.audio.isMusicMuted(),
       progress,
       dashReady: this.dashCooldownTimer <= 0,
       starsEarned: this.starsEarned,
       bestScores: [...this.saved.bestScores],
       bestStars: [...this.saved.bestStars],
+      totalStars: this.getTotalStars(),
       unlockedLevels: this.saved.unlockedLevels,
+      selectedOutfit: this.saved.selectedOutfit,
+      selectedOutfitGregorio: this.saved.selectedOutfitGregorio,
+      selectedOutfitGisselle: this.saved.selectedOutfitGisselle,
+      powerUps: {
+        shield: this.shieldActive,
+        magnetTimer: this.magnetTimer,
+        tripleJumpTimer: this.tripleJumpTimer,
+      },
+      bossRush: this.bossRushActive,
+      bossRushIndex: this.bossRushIndex,
+      bossRushTotal: BOSS_LEVEL_INDICES.length,
+      bossRushElapsed: this.bossRushElapsed,
+      bossRushNewRecord: this.bossRushNewRecord,
+      bestBossRushTime: this.saved.bestBossRushTime,
+      bossRushWins: this.saved.bossRushWins,
       lastBonkToast: this.toastTimer > 0 ? this.lastBonkToast : '',
       boss: this.world?.boss
         ? {
@@ -2623,10 +3010,25 @@ export class GameEngine {
         this.updateWorldProps(dt);
         if (this.mode === 'playing') {
           this.elapsed += dt;
-          this.updatePlayerPhysics(dt);
-          this.updateCompanionAI(dt);
-          this.checkInteractions();
-          this.pushHud(false);
+          if (this.magnetTimer > 0) this.magnetTimer = Math.max(0, this.magnetTimer - dt);
+          if (this.tripleJumpTimer > 0) this.tripleJumpTimer = Math.max(0, this.tripleJumpTimer - dt);
+          let advancedBoss = false;
+          if (this.bossRushActive) {
+            this.bossRushElapsed += dt;
+            if (this.bossRushAdvanceTimer > 0) {
+              this.bossRushAdvanceTimer -= dt;
+              if (this.bossRushAdvanceTimer <= 0) {
+                this.advanceBossRush();
+                advancedBoss = true;
+              }
+            }
+          }
+          if (!advancedBoss) {
+            this.updatePlayerPhysics(dt);
+            this.updateCompanionAI(dt);
+            this.checkInteractions();
+            this.pushHud(false);
+          }
         }
         this.updateParticles(dt);
       }
@@ -2648,6 +3050,7 @@ export class GameEngine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     this.unbindEvents();
+    this.audio.dispose();
     this.clearParticles();
     if (this.world) {
       this.world.dispose();

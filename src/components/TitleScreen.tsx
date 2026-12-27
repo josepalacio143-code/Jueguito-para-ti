@@ -1,28 +1,54 @@
-import { Volume2, VolumeX, Play, Star, Crown } from 'lucide-react';
-import { CHARACTERS, type CharacterId } from '../game/types';
+import { useState } from 'react';
+import { Music, Volume2, VolumeX, Play, Star, Crown, Swords } from 'lucide-react';
+import { CHARACTERS, type CharacterId, type OutfitId } from '../game/types';
 import { LEVELS } from '../game/levels';
+import { OutfitModal } from './OutfitModal';
 
 interface TitleScreenProps {
   activeCharacter: CharacterId;
   levelIndex: number;
   bestStars: number[];
+  totalStars: number;
+  selectedOutfitGregorio: OutfitId;
+  selectedOutfitGisselle: OutfitId;
+  bestBossRushTime: number | null;
   muted: boolean;
+  musicMuted: boolean;
   onSelectCharacter: (id: CharacterId) => void;
   onSelectLevel: (index: number) => void;
+  onSelectOutfit: (id: OutfitId, targetChar: CharacterId) => void;
   onStart: () => void;
+  onStartBossRush: () => void;
   onToggleMute: () => void;
+  onToggleMusicMute: () => void;
+}
+
+function formatTimeShort(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 export function TitleScreen({
   activeCharacter,
   levelIndex,
   bestStars,
+  totalStars,
+  selectedOutfitGregorio,
+  selectedOutfitGisselle,
+  bestBossRushTime,
   muted,
+  musicMuted,
   onSelectCharacter,
   onSelectLevel,
+  onSelectOutfit,
   onStart,
+  onStartBossRush,
   onToggleMute,
+  onToggleMusicMute,
 }: TitleScreenProps) {
+  const [showOutfits, setShowOutfits] = useState(false);
+
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
       {/* Top Row: Bespoke SVG Title Lockup + Sound Button */}
@@ -113,22 +139,45 @@ export function TitleScreen({
           </svg>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Activar sonido' : 'Silenciar'}
-          className="pointer-events-auto absolute top-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#1f3557]/20 bg-[#fffaf0]/95 text-[#1f3557] shadow-md transition-transform hover:scale-105 active:scale-95"
-        >
-          {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-        </button>
+        <div className="pointer-events-auto absolute top-0 right-0 flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onToggleMusicMute}
+            aria-label={musicMuted ? 'Activar música' : 'Silenciar música'}
+            title={musicMuted ? 'Activar música' : 'Silenciar música'}
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full border-2 shadow-md transition-transform hover:scale-105 active:scale-95 sm:h-11 sm:w-11 ${
+              musicMuted
+                ? 'border-[#1f3557]/20 bg-[#e8e1d3]/95 text-[#6f7e91]'
+                : 'border-[#1f3557]/25 bg-[#fff3cf]/95 text-[#9e6208]'
+            }`}
+          >
+            <Music className="h-4 w-4 sm:h-5 sm:w-5" />
+            {musicMuted && (
+              <span className="absolute h-0.5 w-6 rotate-45 rounded-full bg-[#c93b42]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Activar efectos de sonido' : 'Silenciar efectos de sonido'}
+            title={muted ? 'Activar efectos de sonido' : 'Silenciar efectos de sonido'}
+            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 shadow-md transition-transform hover:scale-105 active:scale-95 sm:h-11 sm:w-11 ${
+              muted
+                ? 'border-[#1f3557]/20 bg-[#e8e1d3]/95 text-[#6f7e91]'
+                : 'border-[#1f3557]/20 bg-[#fffaf0]/95 text-[#1f3557]'
+            }`}
+          >
+            {muted ? <VolumeX className="h-4 w-4 sm:h-5 sm:w-5" /> : <Volume2 className="h-4 w-4 sm:h-5 sm:w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Middle viewport kept 100% open so Gregorio & Gisselle shine in 3D! */}
       <div className="flex-1" />
 
       {/* Bottom Compact Launch Dock (no backdrop-filter over WebGL!) */}
-      <div className="pointer-events-auto mx-auto flex w-full max-w-[960px] flex-col items-center gap-3">
-        <div className="flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-[#1f3557]/15 bg-[#fffbf2]/95 px-4 py-3.5 shadow-[0_12px_32px_rgba(24,52,92,0.24)] lg:flex-row lg:justify-between lg:gap-4 lg:px-5">
+      <div className="pointer-events-auto mx-auto flex w-full max-w-[1140px] flex-col items-center gap-2">
+        <div className="flex w-full flex-col items-center gap-2.5 rounded-3xl border-2 border-[#1f3557]/15 bg-[#fffbf2]/95 px-4 py-3 shadow-[0_12px_32px_rgba(24,52,92,0.24)] lg:flex-row lg:justify-between lg:gap-3 lg:px-5">
           {/* Protagonist Switcher featuring the real attached portraits */}
           <div className="flex items-center gap-2">
             {(['gregorio', 'gisselle'] as CharacterId[]).map((id) => {
@@ -139,14 +188,14 @@ export function TitleScreen({
                   key={id}
                   type="button"
                   onClick={() => onSelectCharacter(id)}
-                  className={`flex items-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 transition-all ${
+                  className={`flex items-center gap-2 rounded-2xl border-2 px-2 py-1.5 transition-all ${
                     selected
                       ? 'scale-[1.03] border-[#1f3557] bg-[#fff0c2] text-[#1f3557] shadow-sm'
                       : 'border-[#1f3557]/15 bg-white text-[#4b5d78] hover:border-[#1f3557]/40'
                   }`}
                 >
                   <div
-                    className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2"
+                    className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2"
                     style={{
                       borderColor: selected ? char.accentColor : 'rgba(31,53,87,0.2)',
                       backgroundColor: id === 'gregorio' ? '#f9dec4' : '#bfe3f7',
@@ -159,7 +208,7 @@ export function TitleScreen({
                       className="h-full w-full object-cover object-top"
                     />
                   </div>
-                  <span className="font-display pr-1 text-base font-semibold whitespace-nowrap">
+                  <span className="font-display pr-1 text-sm font-semibold whitespace-nowrap">
                     {char.name}
                   </span>
                 </button>
@@ -167,8 +216,8 @@ export function TitleScreen({
             })}
           </div>
 
-          {/* Level Selector Grid (11 levels, crown marks boss arenas 3, 5, 7, 9, 10, 11!) */}
-          <div className="grid grid-cols-6 gap-1.5">
+          {/* Level Selector Grid (17 levels, crown marks all 8 boss arenas: 3, 5, 7, 9, 11, 13, 15, 17!) */}
+          <div className="grid grid-cols-6 gap-1 sm:grid-cols-9">
             {LEVELS.map((lvl, idx) => {
               const active = levelIndex === idx;
               const stars = bestStars[idx] ?? 0;
@@ -178,8 +227,8 @@ export function TitleScreen({
                   key={lvl.id}
                   type="button"
                   onClick={() => onSelectLevel(idx)}
-                  title={`${lvl.id}. ${lvl.name}${isBoss ? ' (Jefe)' : ''}`}
-                  className={`flex flex-col items-center rounded-xl border-2 px-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
+                  title={`${lvl.id}. ${lvl.name}${isBoss ? ` (Jefe: ${lvl.boss?.name})` : ''}`}
+                  className={`flex flex-col items-center rounded-xl border-2 px-1.5 py-1 transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'border-[#1f3557] bg-[#2f6fb3] text-white'
                       : isBoss
@@ -187,7 +236,7 @@ export function TitleScreen({
                         : 'border-[#1f3557]/12 bg-[#f3ede0] text-[#324663] hover:bg-[#e7decb]'
                   }`}
                 >
-                  <span className="font-display flex items-center gap-0.5 text-xs font-semibold leading-tight">
+                  <span className="font-display flex items-center gap-0.5 text-[11px] font-semibold leading-tight">
                     <span>N{lvl.id}</span>
                     {isBoss && (
                       <Crown
@@ -216,15 +265,48 @@ export function TitleScreen({
             })}
           </div>
 
-          {/* Primary Start CTA */}
-          <button
-            type="button"
-            onClick={onStart}
-            className="font-display flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1f3557] bg-[#f4604a] px-7 py-3 text-lg font-bold text-white shadow-[0_4px_0_#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ff6d56] active:translate-y-0.5 active:shadow-[0_1px_0_#1f3557] sm:w-auto whitespace-nowrap shrink-0"
-          >
-            <Play className="h-5 w-5 fill-white" />
-            <span>Jugar</span>
-          </button>
+          {/* Actions: Coronas, Sala de Jefes, and Primary Start CTA */}
+          <div className="flex w-full items-center justify-center gap-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setShowOutfits(true)}
+              title="Coronas y Trajes desbloqueables"
+              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#1f3557]/25 bg-[#fff0c2] px-3 py-1.5 text-xs font-bold text-[#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ffe599] active:translate-y-0.5 whitespace-nowrap shrink-0"
+            >
+              <span className="flex items-center gap-1">
+                <Crown className="h-3.5 w-3.5 fill-[#e09d12] text-[#9e6208]" />
+                Trajes
+              </span>
+              <span className="flex items-center gap-0.5 text-[10px] font-bold text-[#7c5307]">
+                <Star className="h-2.5 w-2.5 fill-[#ffd147] text-[#b37b0c]" />
+                {totalStars}/51
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onStartBossRush}
+              title="Sala de Jefes: vence a los 8 reyes seguidos"
+              className="font-display flex flex-col items-center justify-center rounded-2xl border-2 border-[#431f59] bg-[#6d3fd1] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_3px_0_#311445] transition-transform hover:-translate-y-0.5 hover:bg-[#7d4ee0] active:translate-y-0.5 whitespace-nowrap shrink-0"
+            >
+              <span className="flex items-center gap-1">
+                <Swords className="h-3.5 w-3.5" />
+                Jefes
+              </span>
+              <span className="text-[10px] font-semibold text-[#ffe899]">
+                {bestBossRushTime !== null ? formatTimeShort(bestBossRushTime) : '8 Reyes'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onStart}
+              className="font-display flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#1f3557] bg-[#f4604a] px-6 py-3 text-base font-bold text-white shadow-[0_4px_0_#1f3557] transition-transform hover:-translate-y-0.5 hover:bg-[#ff6d56] active:translate-y-0.5 active:shadow-[0_1px_0_#1f3557] sm:flex-initial whitespace-nowrap shrink-0"
+            >
+              <Play className="h-5 w-5 fill-white" />
+              <span>Jugar</span>
+            </button>
+          </div>
         </div>
 
         {/* Single flat control hint line */}
@@ -232,6 +314,17 @@ export function TitleScreen({
           WASD Mover · Espacio Saltar ×2 · Shift Esquivar · C Cambiar · Esc Pausa
         </p>
       </div>
+
+      {showOutfits && (
+        <OutfitModal
+          activeCharacter={activeCharacter}
+          totalStars={totalStars}
+          selectedOutfitGregorio={selectedOutfitGregorio}
+          selectedOutfitGisselle={selectedOutfitGisselle}
+          onSelect={onSelectOutfit}
+          onClose={() => setShowOutfits(false)}
+        />
+      )}
     </div>
   );
 }

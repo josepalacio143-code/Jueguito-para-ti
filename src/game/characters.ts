@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CharacterId } from './types';
+import { OUTFITS, type CharacterId, type OutfitAccessory, type OutfitId } from './types';
 import type { ProceduralTextureSet } from './textures';
 
 export interface CharacterRig {
@@ -11,11 +11,35 @@ export interface CharacterRig {
   rightArm: THREE.Group;
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
+  hairCrownGroup: THREE.Group;
   hairBack?: THREE.Group;
   eyeGroups: THREE.Group[];
   shadowMesh: THREE.Mesh;
   materials: THREE.MeshStandardMaterial[];
   skinMaterial: THREE.MeshStandardMaterial;
+  shirtMaterial: THREE.MeshStandardMaterial;
+  pantsMaterial: THREE.MeshStandardMaterial;
+  shoeMaterial: THREE.MeshStandardMaterial;
+  baseShirtColor: number;
+  basePantsColor: number;
+  baseShoeColor: number;
+  crownGroup: THREE.Group;
+  crownMat: THREE.MeshStandardMaterial;
+  crownGemMat: THREE.MeshStandardMaterial;
+  capePivot: THREE.Group;
+  capeMat: THREE.MeshStandardMaterial;
+  haloMesh: THREE.Mesh;
+  skirtMesh: THREE.Mesh;
+  skirtMat: THREE.MeshStandardMaterial;
+  fairyWings: THREE.Group;
+  chickenBodyGroup: THREE.Group;
+  chickenLeftWing: THREE.Group;
+  chickenRightWing: THREE.Group;
+  astroPack: THREE.Group;
+  accessoryGroups: Partial<Record<OutfitAccessory, THREE.Group>>;
+  shieldAura: THREE.Mesh;
+  magnetAura: THREE.Mesh;
+  tripleAura: THREE.Mesh;
   flashTimer: number;
   animTime: number;
   spinAngle: number;
@@ -735,6 +759,8 @@ export function buildCharacterRig(
     }
   }
 
+  const hairCrownGroup = new THREE.Group();
+  headCenter.add(hairCrownGroup);
   let hairBack: THREE.Group | undefined;
 
   if (isGregorio) {
@@ -811,7 +837,7 @@ export function buildCharacterRig(
     hairCap.position.set(0, 0.01, -0.04);
     hairCap.rotation.x = -0.78;
     hairCap.castShadow = false;
-    headCenter.add(hairCap);
+    hairCrownGroup.add(hairCap);
 
     const curlGeo = trackGeo(new THREE.SphereGeometry(0.092, 10, 8));
     const curlCoords: Array<[number, number, number, number]> = [
@@ -853,7 +879,7 @@ export function buildCharacterRig(
       puff.position.set(cx, cy, cz);
       puff.scale.setScalar(cs);
       puff.castShadow = false;
-      headCenter.add(puff);
+      hairCrownGroup.add(puff);
     }
   } else {
     // --- GISSELLE'S LONG WAVY DARK ESPRESSO HAIR + SEPARATED WISPY 3D BANGS ---
@@ -867,7 +893,7 @@ export function buildCharacterRig(
     crownCap.position.set(0, 0.02, -0.05);
     crownCap.rotation.x = -0.78;
     crownCap.castShadow = false;
-    headCenter.add(crownCap);
+    hairCrownGroup.add(crownCap);
 
     // Subtle warm chestnut crown shine tufts
     const highlightMat = trackMat(
@@ -889,7 +915,7 @@ export function buildCharacterRig(
       tuft.position.set(bx, by, bz);
       tuft.rotation.z = rz;
       tuft.castShadow = false;
-      headCenter.add(tuft);
+      hairCrownGroup.add(tuft);
     }
 
     // 7 dainty tapered wispy bang strands curving naturally across her forehead
@@ -957,6 +983,565 @@ export function buildCharacterRig(
     }
   }
 
+  // --- Unlockable 3D Outfits, Gender-Tailored Headgear & Full White Chicken Suit ---
+  // Calibrated mathematically against exact hair bounds:
+  //   Gregorio afro: top y=0.606, side x=±0.556, back z=-0.515, front z=0.359
+  //   Gisselle crownCap: top y=0.484, at y=0.36 (x=0.35,z=0.325), y=0.40 (x=0.295,z=0.274)
+  const mkStd = (color: number, roughness = 0.65, metalness = 0.05, emissive = 0x000000, emissiveIntensity = 0) =>
+    trackMat(new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity }));
+
+  const redMat = mkStd(0xe63946, 0.58, 0.04);
+  const orangeMat = mkStd(0xf59e0b, 0.52, 0.05);
+  const creamWhiteMat = mkStd(0xfbf8f0, 0.85, 0.0);
+  const darkMat = mkStd(0x1f2937, 0.6, 0.1);
+  const brownMat = mkStd(0x7c5329, 0.78, 0.02);
+  const strawMat = mkStd(0xe9c46a, 0.82, 0.0);
+  const greenMat = mkStd(0x15803d, 0.7, 0.03);
+  const pinkMat = mkStd(0xf472b6, 0.55, 0.04);
+  const skyBlueMat = mkStd(0x38bdf8, 0.45, 0.12);
+  const silverMat = mkStd(0xdbe4ee, 0.25, 0.82);
+  const purpleMat = mkStd(0x6d28d9, 0.62, 0.06);
+  const yellowMat = mkStd(0xfde047, 0.35, 0.35, 0x9c7200, 0.22);
+
+  // Cute flared skirt/dress (only shown on Gisselle for feminine outfits!)
+  const skirtMat = mkStd(0xf472b6, 0.72, 0.02);
+  const skirtMesh = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.22, 0.36, 0.26, 18)),
+    skirtMat
+  );
+  skirtMesh.position.y = 0.38;
+  skirtMesh.scale.set(1.06, 1, 0.9);
+  skirtMesh.castShadow = true;
+  skirtMesh.visible = false;
+  bodyPivot.add(skirtMesh);
+
+  // Cute helper to build a bow (used on Gisselle's feminine hats/chicken hood)
+  const buildBow = (colorMat: THREE.MeshStandardMaterial, scale = 1): THREE.Group => {
+    const bg = new THREE.Group();
+    const l = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.065 * scale, 0.12 * scale, 6)), colorMat);
+    l.rotation.z = -Math.PI / 2;
+    l.position.x = -0.055 * scale;
+    const r = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.065 * scale, 0.12 * scale, 6)), colorMat);
+    r.rotation.z = Math.PI / 2;
+    r.position.x = 0.055 * scale;
+    const c = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.036 * scale, 8, 8)), colorMat);
+    bg.add(l, r, c);
+    return bg;
+  };
+
+  // Crown (tall 5-point king crown for Gregorio, dainty curved tiara for Gisselle!)
+  const crownGroup = new THREE.Group();
+  crownGroup.position.set(0, isGregorio ? 0.55 : 0.43, isGregorio ? -0.08 : 0.01);
+  crownGroup.visible = false;
+  const crownMat = mkStd(0xffd147, 0.22, 0.85, 0x4d3200, 0.25);
+  const crownGemMat = mkStd(0x3ec8ff, 0.12, 0.25, 0x1e88c9, 0.55);
+  if (isGregorio) {
+    const crownBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.30, 0.26, 0.14, 10)), crownMat);
+    crownBase.position.y = 0.07;
+    crownGroup.add(crownBase);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const spike = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.072, 0.16, 4)), crownMat);
+      spike.position.set(Math.sin(a) * 0.24, 0.2, Math.cos(a) * 0.24);
+      crownGroup.add(spike);
+      const jewel = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.036, 8, 8)), crownGemMat);
+      jewel.position.set(Math.sin(a) * 0.275, 0.085, Math.cos(a) * 0.275);
+      crownGroup.add(jewel);
+    }
+  } else {
+    // Dainty princess tiara sitting forward cleanly in front of Gisselle's crownCap
+    const band = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.31, 0.024, 8, 24, Math.PI)), crownMat);
+    band.rotation.x = Math.PI * 0.44;
+    band.position.set(0, 0.03, 0.03);
+    crownGroup.add(band);
+    for (const [ox, h, s] of [
+      [-0.14, 0.12, 0.82],
+      [0, 0.2, 1.15],
+      [0.14, 0.12, 0.82],
+    ] as const) {
+      const peak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.05 * s, h, 4)), crownMat);
+      peak.position.set(ox, 0.05 + h * 0.5, 0.30 - Math.abs(ox) * 0.32);
+      crownGroup.add(peak);
+    }
+    const centerGem = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.052, 0)), crownGemMat);
+    centerGem.position.set(0, 0.13, 0.335);
+    crownGroup.add(centerGem);
+  }
+  headCenter.add(crownGroup);
+
+  // Sport Cap (Gregorio - full-fit cap with gently tucked hair) / Tennis Visor + Bow (Gisselle)
+  const capGroup = new THREE.Group();
+  if (isGregorio) {
+    capGroup.position.set(0, 0.18, -0.04);
+    const dome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.49, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.50)), greenMat);
+    dome.scale.set(1.10, 0.78, 1.08);
+    const trim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.505, 0.028, 8, 26)), whiteMat);
+    trim.rotation.x = Math.PI / 2;
+    trim.scale.set(1.06, 1.04, 1);
+    const brim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.36, 0.38, 0.036, 18, 1, false, -Math.PI * 0.42, Math.PI * 0.84)), whiteMat);
+    brim.position.set(0, 0.03, 0.32);
+    const btn = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.042, 8, 8)), whiteMat);
+    btn.position.set(0, 0.39, 0);
+    capGroup.add(dome, trim, brim, btn);
+  } else {
+    capGroup.position.set(0, 0.21, -0.03);
+    const band = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.49, 0.035, 8, 28)), pinkMat);
+    band.rotation.x = Math.PI / 2;
+    band.scale.set(1.05, 0.99, 1);
+    const brim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 18, 1, false, -Math.PI * 0.42, Math.PI * 0.84)), whiteMat);
+    brim.position.set(0, -0.01, 0.31);
+    const bow = buildBow(pinkMat, 1.12);
+    bow.position.set(0.38, 0.08, 0.26);
+    bow.rotation.y = 0.6;
+    capGroup.add(band, brim, bow);
+  }
+  capGroup.visible = false;
+  headCenter.add(capGroup);
+
+  // Explorer Safari Hat (sized cleanly above tucked afro / Gisselle crown)
+  const explorerGroup = new THREE.Group();
+  explorerGroup.position.set(0, isGregorio ? 0.49 : 0.41, isGregorio ? -0.06 : -0.05);
+  const expBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.62 : 0.60, isGregorio ? 0.64 : 0.62, 0.045, 24)), isGregorio ? strawMat : brownMat);
+  const expCrown = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.32 : 0.30, isGregorio ? 0.38 : 0.36, isGregorio ? 0.24 : 0.22, 18)), isGregorio ? strawMat : brownMat);
+  expCrown.position.y = 0.12;
+  const expBand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.37 : 0.35, isGregorio ? 0.385 : 0.365, 0.06, 18)), isGregorio ? brownMat : pinkMat);
+  expBand.position.y = 0.055;
+  explorerGroup.add(expBrim, expCrown, expBand);
+  if (!isGregorio) {
+    const bow = buildBow(pinkMat, 1.0);
+    bow.position.set(0.32, 0.08, 0.18);
+    bow.rotation.y = 0.8;
+    explorerGroup.add(bow);
+  }
+  explorerGroup.visible = false;
+  headCenter.add(explorerGroup);
+
+  // Beach / Summer (Surf headband wrapping cleanly around afro / Wide straw sun hat for Gisselle)
+  const sunHatGroup = new THREE.Group();
+  if (isGregorio) {
+    sunHatGroup.position.set(0, 0.24, -0.06);
+    const surfBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.55, 0.042, 8, 28)), skyBlueMat);
+    surfBand.rotation.x = Math.PI / 2;
+    surfBand.scale.set(1.07, 0.96, 1);
+    const sunGlint = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.54, 0.12, 0.045)), darkMat);
+    sunGlint.position.set(0, 0.05, 0.47);
+    sunHatGroup.add(surfBand, sunGlint);
+  } else {
+    sunHatGroup.position.set(0, 0.39, -0.05);
+    const brim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.70, 0.74, 0.04, 28)), strawMat);
+    brim.rotation.x = -0.06;
+    const dome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.40, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5)), strawMat);
+    dome.scale.set(1.0, 0.72, 1.0);
+    const ribbon = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.40, 0.032, 8, 26)), skyBlueMat);
+    ribbon.rotation.x = Math.PI / 2;
+    ribbon.position.y = 0.045;
+    const flower = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.068, 8, 8)), pinkMat);
+    flower.position.set(-0.32, 0.1, 0.27);
+    const petalCenter = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.032, 8, 8)), yellowMat);
+    petalCenter.position.set(-0.33, 0.11, 0.32);
+    sunHatGroup.add(brim, dome, ribbon, flower, petalCenter);
+  }
+  sunHatGroup.visible = false;
+  headCenter.add(sunHatGroup);
+
+  // FULL HILARIOUS WHITE CHICKEN COSTUME (Gallo Blanco / Gallina Blanca)!
+  // hairCrownGroup & Gisselle's hairBack are hidden when wearing this costume,
+  // so ZERO black hair can ever clip through the plush white hood or tail!
+  const chickenHeadGroup = new THREE.Group();
+  chickenHeadGroup.visible = false;
+  // Full cozy white plush hood wrapping top, sides & back cleanly above the brow/glasses line
+  const hoodCap = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.51, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.66)),
+    creamWhiteMat
+  );
+  hoodCap.scale.set(1.10, 1.0, 1.04);
+  hoodCap.position.set(0, 0.04, -0.05);
+  hoodCap.rotation.x = -0.58;
+  chickenHeadGroup.add(hoodCap);
+  // Plush back-of-head wrap so there is zero gap or bald spot from rear/side camera angles
+  const hoodBack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.45, 18, 14)), creamWhiteMat);
+  hoodBack.scale.set(1.04, 0.90, 0.90);
+  hoodBack.position.set(0, -0.05, -0.14);
+  chickenHeadGroup.add(hoodBack);
+  // Fluffy side cheek puffs tucked safely behind ears & Gregorio's glasses arms
+  for (const side of [-1, 1] as const) {
+    const cheekFluff = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 12, 10)), creamWhiteMat);
+    cheekFluff.position.set(side * 0.46, -0.05, -0.04);
+    cheekFluff.scale.set(0.76, 1.1, 0.98);
+    chickenHeadGroup.add(cheekFluff);
+  }
+  // Iconic bright red 3-lobe comb (cresta) perched cleanly on top of the hood!
+  for (const [cz, ch, r] of [
+    [0.14, 0.61, 0.082],
+    [-0.02, 0.66, 0.095],
+    [-0.18, 0.59, 0.078],
+  ] as const) {
+    const lobe = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(r, 10, 8)), redMat);
+    lobe.scale.set(0.62, 1.25, 0.95);
+    lobe.position.set(0, ch, cz);
+    chickenHeadGroup.add(lobe);
+  }
+  // Cute orange beak perched on the front upper hood rim (clearly above brows & bangs!)
+  const beakTop = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.11, 0.24, 6)), orangeMat);
+  beakTop.rotation.x = Math.PI * 0.52;
+  beakTop.position.set(0, 0.37, 0.43);
+  chickenHeadGroup.add(beakTop);
+  const wattle = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.052, 8, 8)), redMat);
+  wattle.scale.set(0.75, 1.15, 0.7);
+  wattle.position.set(0, 0.285, 0.445);
+  chickenHeadGroup.add(wattle);
+  // Cute pink bow for Gisselle's Gallina Blanca!
+  if (!isGregorio) {
+    const cBow = buildBow(pinkMat, 1.25);
+    cBow.position.set(0.27, 0.50, 0.14);
+    cBow.rotation.z = -0.35;
+    cBow.rotation.y = 0.25;
+    chickenHeadGroup.add(cBow);
+  }
+  headCenter.add(chickenHeadGroup);
+
+  // Full fluffy white chicken body suit + flapping wings + tail fan!
+  const chickenBodyGroup = new THREE.Group();
+  chickenBodyGroup.visible = false;
+  const fluffBelly = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.32, 18, 14)), creamWhiteMat);
+  fluffBelly.position.set(0, 0.56, 0.02);
+  fluffBelly.scale.set(1.16, 1.0, 0.98);
+  fluffBelly.castShadow = true;
+  chickenBodyGroup.add(fluffBelly);
+  // Cute feathery tail fan at back
+  for (let i = -1; i <= 1; i++) {
+    const feather = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.11, 10, 8)), creamWhiteMat);
+    feather.scale.set(0.55, 1.25, 0.9);
+    feather.position.set(i * 0.09, 0.46 + (i === 0 ? 0.05 : 0), -0.31);
+    feather.rotation.x = -0.6;
+    feather.rotation.z = i * 0.35;
+    chickenBodyGroup.add(feather);
+  }
+  // Flapping mini white wings!
+  const makeChickenWing = (side: -1 | 1): THREE.Group => {
+    const wg = new THREE.Group();
+    wg.position.set(side * 0.31, 0.65, -0.02);
+    const wing = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.14, 12, 10)), creamWhiteMat);
+    wing.scale.set(0.55, 1.05, 1.35);
+    wing.position.set(side * 0.07, -0.06, -0.04);
+    wing.castShadow = true;
+    wg.add(wing);
+    return wg;
+  };
+  const chickenLeftWing = makeChickenWing(-1);
+  const chickenRightWing = makeChickenWing(1);
+  chickenBodyGroup.add(chickenLeftWing, chickenRightWing);
+  bodyPivot.add(chickenBodyGroup);
+
+  // Superhero Headband & Crest (curved cleanly around hair & above glasses/brows!)
+  const heroGroup = new THREE.Group();
+  const maskMat = mkStd(0x1d4ed8, 0.4, 0.2);
+  const heroBand = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(isGregorio ? 0.55 : 0.475, 0.042, 8, 28)),
+    maskMat
+  );
+  heroBand.rotation.x = Math.PI / 2;
+  heroBand.scale.set(isGregorio ? 1.07 : 1.03, isGregorio ? 0.96 : 0.99, 1);
+  heroBand.position.set(0, 0.22, isGregorio ? -0.06 : -0.04);
+  heroGroup.add(heroBand);
+  const emblemZ = isGregorio ? 0.47 : 0.445;
+  if (!isGregorio) {
+    const star = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.065, 0)), yellowMat);
+    star.position.set(0, 0.25, emblemZ);
+    heroGroup.add(star);
+  } else {
+    const crest = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.06, 0.17, 4)), yellowMat);
+    crest.position.set(0, 0.29, emblemZ);
+    heroGroup.add(crest);
+  }
+  heroGroup.visible = false;
+  headCenter.add(heroGroup);
+
+  // Pirate Tricorn Hat (male gold emblem / female red plume)
+  const pirateGroup = new THREE.Group();
+  pirateGroup.position.set(0, isGregorio ? 0.49 : 0.41, isGregorio ? -0.06 : -0.05);
+  const hatBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.62 : 0.58, isGregorio ? 0.62 : 0.58, 0.04, 3)), darkMat);
+  hatBase.scale.set(1.05, 1, 0.85);
+  const hatDome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(isGregorio ? 0.39 : 0.36, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)), darkMat);
+  const badge = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.058, 8, 8)), isGregorio ? yellowMat : redMat);
+  badge.position.set(0, 0.15, isGregorio ? 0.36 : 0.33);
+  pirateGroup.add(hatBase, hatDome, badge);
+  if (!isGregorio) {
+    const feather = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.052, 0.34, 6)), redMat);
+    feather.position.set(0.32, 0.24, -0.08);
+    feather.rotation.z = -0.5;
+    pirateGroup.add(feather);
+  }
+  pirateGroup.visible = false;
+  headCenter.add(pirateGroup);
+
+  // Forest Ranger Hat (Gregorio) / Blooming Floral Wreath (Gisselle)
+  const forestGroup = new THREE.Group();
+  if (isGregorio) {
+    forestGroup.position.set(0, 0.48, -0.06);
+    const brimRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.40, 0.036, 8, 22)), greenMat);
+    brimRing.rotation.x = Math.PI / 2;
+    const cap = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.40, 0.42, 14)), greenMat);
+    cap.position.y = 0.2;
+    cap.rotation.x = -0.22;
+    const plume = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.042, 0.28, 5)), redMat);
+    plume.position.set(0.26, 0.22, -0.04);
+    plume.rotation.z = -0.45;
+    forestGroup.add(brimRing, cap, plume);
+  } else {
+    forestGroup.position.set(0, 0.37, -0.05);
+    const wreath = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.38, 0.032, 8, 24)), greenMat);
+    wreath.rotation.x = Math.PI / 2;
+    wreath.scale.set(1.06, 0.99, 1);
+    forestGroup.add(wreath);
+    const flowerColors = [pinkMat, yellowMat, skyBlueMat, whiteMat];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const fl = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.056, 8, 8)), flowerColors[i % flowerColors.length]);
+      fl.position.set(Math.sin(a) * 0.40, 0.03, Math.cos(a) * 0.38);
+      forestGroup.add(fl);
+    }
+  }
+  forestGroup.visible = false;
+  headCenter.add(forestGroup);
+
+  // Ninja Crimson Headband (wraps completely OUTSIDE hair for both characters!)
+  const ninjaGroup = new THREE.Group();
+  const nBand = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(isGregorio ? 0.55 : 0.475, 0.038, 8, 28)),
+    redMat
+  );
+  nBand.rotation.x = Math.PI / 2;
+  nBand.scale.set(isGregorio ? 1.07 : 1.03, isGregorio ? 0.96 : 0.99, 1);
+  nBand.position.set(0, 0.22, isGregorio ? -0.06 : -0.04);
+  const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.09, 0.04)), silverMat);
+  plate.position.set(0, 0.22, isGregorio ? 0.47 : 0.44);
+  ninjaGroup.add(nBand, plate);
+  if (isGregorio) {
+    for (const s of [-1, 1] as const) {
+      const tail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.28, 0.025)), redMat);
+      tail.position.set(s * 0.08, 0.14, -0.60);
+      tail.rotation.x = 0.45;
+      tail.rotation.z = s * 0.25;
+      ninjaGroup.add(tail);
+    }
+  } else {
+    const nBow = buildBow(redMat, 1.05);
+    nBow.position.set(0.36, 0.26, 0.22);
+    nBow.rotation.y = 0.65;
+    ninjaGroup.add(nBow);
+  }
+  ninjaGroup.visible = false;
+  headCenter.add(ninjaGroup);
+
+  // Knight Full Helmet (Gregorio - hides crown hair for crisp clip-free fit!) / Winged Valkyrie Tiara (Gisselle)
+  const knightGroup = new THREE.Group();
+  if (isGregorio) {
+    const helm = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.50, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.64)),
+      silverMat
+    );
+    helm.scale.set(1.08, 1.0, 1.04);
+    helm.position.set(0, 0.04, -0.05);
+    helm.rotation.x = -0.56;
+    const helmBack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.44, 16, 12)), silverMat);
+    helmBack.scale.set(1.02, 0.88, 0.88);
+    helmBack.position.set(0, -0.05, -0.14);
+    const helmRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.49, 0.03, 8, 26)), silverMat);
+    helmRim.rotation.x = Math.PI / 2;
+    helmRim.position.set(0, 0.26, -0.04);
+    helmRim.scale.set(1.08, 0.96, 1);
+    const plume = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.085, 0.26, 0.36)), skyBlueMat);
+    plume.position.set(0, 0.62, -0.06);
+    knightGroup.add(helm, helmBack, helmRim, plume);
+  } else {
+    knightGroup.position.set(0, 0.35, -0.05);
+    const band = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.40, 0.028, 8, 24)), silverMat);
+    band.rotation.x = Math.PI / 2;
+    band.scale.set(1.06, 0.99, 1);
+    for (const side of [-1, 1] as const) {
+      const wing = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.068, 0.28, 4)), whiteMat);
+      wing.position.set(side * 0.47, 0.09, -0.01);
+      wing.rotation.z = side * -1.05;
+      knightGroup.add(wing);
+    }
+    knightGroup.add(band);
+  }
+  knightGroup.visible = false;
+  headCenter.add(knightGroup);
+
+  // Wizard / Witch Tall Pointed Hat with Star
+  const wizardGroup = new THREE.Group();
+  wizardGroup.position.set(0, isGregorio ? 0.49 : 0.40, isGregorio ? -0.06 : -0.05);
+  const wBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.66 : 0.64, isGregorio ? 0.68 : 0.66, 0.04, 24)), purpleMat);
+  const wCone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(isGregorio ? 0.39 : 0.36, isGregorio ? 0.74 : 0.72, 18)), purpleMat);
+  wCone.position.set(0, 0.37, -0.04);
+  wCone.rotation.x = -0.14;
+  const wBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(isGregorio ? 0.38 : 0.35, 0.032, 8, 24)), yellowMat);
+  wBand.rotation.x = Math.PI / 2;
+  wBand.position.y = 0.04;
+  const wStar = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.068, 0)), yellowMat);
+  wStar.position.set(0, 0.70, -0.11);
+  wizardGroup.add(wBrim, wCone, wBand, wStar);
+  if (!isGregorio) {
+    const wBow = buildBow(pinkMat, 0.95);
+    wBow.position.set(0.32, 0.09, 0.19);
+    wBow.rotation.y = 0.7;
+    wizardGroup.add(wBow);
+  }
+  wizardGroup.visible = false;
+  headCenter.add(wizardGroup);
+
+  // Astronaut Glossy Bubble Helmet + Backpack Oxygen Tank
+  const astroGroup = new THREE.Group();
+  const bubbleMat = trackExtraMat(
+    new THREE.MeshStandardMaterial({
+      color: isGregorio ? 0xdff6ff : 0xffe6f4,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.06,
+      metalness: 0.2,
+      depthWrite: false,
+    })
+  );
+  const bubble = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.66, 24, 18)), bubbleMat);
+  bubble.position.set(0, 0.06, -0.02);
+  const collar = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.42, 0.055, 8, 24)),
+    isGregorio ? skyBlueMat : pinkMat
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, -0.34, 0.0);
+  astroGroup.add(bubble, collar);
+  astroGroup.visible = false;
+  headCenter.add(astroGroup);
+
+  const astroPack = new THREE.Group();
+  const packBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.4, 0.18)), silverMat);
+  packBody.position.set(0, 0.62, -0.32);
+  const packLight = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.05, 8, 8)), isGregorio ? skyBlueMat : pinkMat);
+  packLight.position.set(0.09, 0.72, -0.42);
+  astroPack.add(packBody, packLight);
+  astroPack.visible = false;
+  bodyPivot.add(astroPack);
+
+  // Translucent Fairy Wings (for Gisselle's Hada del Jardín!)
+  const fairyWings = new THREE.Group();
+  const wingMat = trackExtraMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xbfffe8,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  for (const side of [-1, 1] as const) {
+    const upper = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.24, 12, 8)), wingMat);
+    upper.scale.set(0.95, 1.35, 0.1);
+    upper.position.set(side * 0.28, 0.72, -0.22);
+    upper.rotation.z = side * -0.45;
+    upper.rotation.y = side * 0.25;
+    const lower = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 10, 8)), wingMat);
+    lower.scale.set(0.8, 1.1, 0.1);
+    lower.position.set(side * 0.22, 0.46, -0.22);
+    lower.rotation.z = side * -0.25;
+    fairyWings.add(upper, lower);
+  }
+  fairyWings.visible = false;
+  bodyPivot.add(fairyWings);
+
+  const accessoryGroups: Partial<Record<OutfitAccessory, THREE.Group>> = {
+    cap: capGroup,
+    explorer_hat: explorerGroup,
+    sun_hat: sunHatGroup,
+    chicken: chickenHeadGroup,
+    crown: crownGroup,
+    hero_mask: heroGroup,
+    pirate_hat: pirateGroup,
+    forest_hat: forestGroup,
+    ninja_band: ninjaGroup,
+    knight_helm: knightGroup,
+    wizard_hat: wizardGroup,
+    astro_helm: astroGroup,
+  };
+
+  // Cape
+  const capePivot = new THREE.Group();
+  capePivot.position.set(0, 0.72, -0.18);
+  capePivot.rotation.x = 0.22;
+  capePivot.visible = false;
+  const capeMat = mkStd(0x2ea8f0, 0.65, 0.05);
+  capeMat.side = THREE.DoubleSide;
+  const capeMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 0.56, 0.04)), capeMat);
+  capeMesh.position.set(0, -0.28, -0.02);
+  capeMesh.castShadow = true;
+  capePivot.add(capeMesh);
+  bodyPivot.add(capePivot);
+
+  // Celestial Halo
+  const haloMat = trackExtraMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xffe97a,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    })
+  );
+  const haloMesh = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.32, 0.028, 8, 28)), haloMat);
+  haloMesh.rotation.x = Math.PI / 2;
+  haloMesh.position.set(0, isGregorio ? 0.94 : 0.85, isGregorio ? -0.06 : -0.02);
+  haloMesh.visible = false;
+  headCenter.add(haloMesh);
+
+  // --- Active Power-Up Visual Auras ---
+  const shieldAura = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.95, 18, 14)),
+    trackExtraMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x38d9ff,
+        transparent: true,
+        opacity: 0.26,
+        depthWrite: false,
+      })
+    )
+  );
+  shieldAura.position.set(0, 0.82, 0);
+  shieldAura.visible = false;
+  root.add(shieldAura);
+
+  const magnetAura = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.76, 0.045, 8, 28)),
+    trackExtraMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffd147,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      })
+    )
+  );
+  magnetAura.rotation.x = Math.PI / 2;
+  magnetAura.position.set(0, 0.56, 0);
+  magnetAura.visible = false;
+  root.add(magnetAura);
+
+  const tripleAura = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.62, 0.04, 8, 24)),
+    trackExtraMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xd966ff,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false,
+      })
+    )
+  );
+  tripleAura.rotation.x = Math.PI / 2;
+  tripleAura.position.set(0, 0.14, 0);
+  tripleAura.visible = false;
+  root.add(tripleAura);
+
   // --- Soft dynamic contact shadow disc ---
   const shadowGeo = trackGeo(new THREE.PlaneGeometry(1.18, 1.18));
   const shadowMat = trackExtraMat(
@@ -980,11 +1565,35 @@ export function buildCharacterRig(
     rightArm,
     leftLeg,
     rightLeg,
+    hairCrownGroup,
     hairBack,
     eyeGroups,
     shadowMesh,
     materials: mats,
     skinMaterial: skinMat,
+    shirtMaterial: shirtMat,
+    pantsMaterial: pantsMat,
+    shoeMaterial: shoeMat,
+    baseShirtColor: shirtColor,
+    basePantsColor: pantsColor,
+    baseShoeColor: shoeColor,
+    crownGroup,
+    crownMat,
+    crownGemMat,
+    capePivot,
+    capeMat,
+    haloMesh,
+    skirtMesh,
+    skirtMat,
+    fairyWings,
+    chickenBodyGroup,
+    chickenLeftWing,
+    chickenRightWing,
+    astroPack,
+    accessoryGroups,
+    shieldAura,
+    magnetAura,
+    tripleAura,
     flashTimer: 0,
     animTime: 0,
     spinAngle: 0,
@@ -996,6 +1605,161 @@ export function buildCharacterRig(
       extraMats.forEach((m) => m.dispose());
     },
   };
+}
+
+export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): void {
+  const meta = OUTFITS.find((o) => o.id === outfitId) ?? OUTFITS[0];
+  const isFemale = rig.id === 'gisselle';
+
+  // Hide all headgear groups first
+  for (const grp of Object.values(rig.accessoryGroups)) {
+    if (grp) grp.visible = false;
+  }
+  const activeHead = rig.accessoryGroups[meta.accessory];
+  if (activeHead) activeHead.visible = true;
+
+  if (meta.accessory === 'crown') {
+    if (meta.crownColor !== undefined) {
+      rig.crownMat.color.setHex(meta.crownColor);
+      rig.crownMat.emissive.setHex(meta.crownColor);
+      rig.crownMat.emissiveIntensity = 0.22;
+    }
+    if (meta.crownGemColor !== undefined) {
+      rig.crownGemMat.color.setHex(meta.crownGemColor);
+      rig.crownGemMat.emissive.setHex(meta.crownGemColor);
+    }
+  }
+
+  const isChicken = meta.accessory === 'chicken';
+  const isKnightHelm = meta.accessory === 'knight_helm' && !isFemale;
+  const isAstro = meta.accessory === 'astro_helm';
+
+  // Reset hair visibility & scale first, then hide/tuck cleanly per headgear so ZERO hair clips!
+  rig.hairCrownGroup.visible = true;
+  rig.hairCrownGroup.scale.set(1, 1, 1);
+  rig.hairCrownGroup.position.set(0, 0, 0);
+  if (rig.hairBack) {
+    rig.hairBack.visible = true;
+    rig.hairBack.scale.set(1, 1, 1);
+  }
+
+  if (isChicken || isKnightHelm) {
+    // Full-coverage plush chicken hood & knight helmet: hide crown hair so nothing ever pokes out!
+    rig.hairCrownGroup.visible = false;
+    if (isChicken && rig.hairBack) {
+      rig.hairBack.visible = false;
+    }
+  } else if (!isFemale && meta.accessory === 'crown') {
+    // Settle top afro dome slightly so golden crowns sit cleanly above hair
+    rig.hairCrownGroup.scale.set(0.98, 0.89, 0.98);
+    rig.hairCrownGroup.position.set(0, -0.005, 0);
+  } else if (!isFemale && meta.accessory === 'cap') {
+    // Tuck afro neatly under the fitted baseball cap dome
+    rig.hairCrownGroup.scale.set(0.92, 0.78, 0.92);
+    rig.hairCrownGroup.position.set(0, -0.02, 0);
+  } else if (
+    !isFemale &&
+    (meta.accessory === 'explorer_hat' ||
+      meta.accessory === 'pirate_hat' ||
+      meta.accessory === 'forest_hat' ||
+      meta.accessory === 'wizard_hat')
+  ) {
+    // Gently tuck crown puffs slightly lower so zero curls pierce hat brims or cones
+    rig.hairCrownGroup.scale.set(0.94, 0.80, 0.94);
+    rig.hairCrownGroup.position.set(0, -0.015, 0);
+  } else if (
+    !isFemale &&
+    (meta.accessory === 'ninja_band' ||
+      meta.accessory === 'hero_mask' ||
+      meta.accessory === 'sun_hat')
+  ) {
+    // Slight afro tuck so headbands sit flush and crisp around the whole head
+    rig.hairCrownGroup.scale.set(0.93, 0.93, 0.93);
+  } else if (isFemale && isAstro && rig.hairBack) {
+    // Gently gather Gisselle's flowing locks inside the clear glass astronaut bubble
+    rig.hairBack.scale.set(0.68, 0.65, 0.62);
+  }
+
+  rig.chickenBodyGroup.visible = isChicken;
+  rig.astroPack.visible = isAstro;
+  rig.fairyWings.visible = isFemale && Boolean(meta.hasFairyWings);
+  rig.capePivot.visible = Boolean(meta.hasCape);
+  if (meta.hasCape && meta.capeColor !== undefined) {
+    rig.capeMat.color.setHex(meta.capeColor);
+  }
+  rig.haloMesh.visible = Boolean(meta.hasHalo);
+
+  // Feminine flared skirt/dress for Gisselle!
+  const showSkirt = isFemale && Boolean(meta.hasSkirtForFemale) && !isChicken;
+  rig.skirtMesh.visible = showSkirt;
+  if (showSkirt && meta.femaleDressColor !== undefined) {
+    rig.skirtMat.color.setHex(meta.femaleDressColor);
+  }
+
+  // Color shirt, pants & shoes per theme + gender
+  if (isFemale && meta.femaleDressColor !== undefined) {
+    rig.shirtMaterial.color.setHex(meta.femaleDressColor);
+  } else if (meta.shirtColor !== undefined) {
+    rig.shirtMaterial.color.setHex(meta.shirtColor);
+  } else {
+    rig.shirtMaterial.color.setHex(rig.baseShirtColor);
+  }
+
+  if (meta.pantsColor !== undefined) {
+    rig.pantsMaterial.color.setHex(meta.pantsColor);
+  } else {
+    rig.pantsMaterial.color.setHex(rig.basePantsColor);
+  }
+
+  if (meta.shoeColor !== undefined) {
+    rig.shoeMaterial.color.setHex(meta.shoeColor);
+  } else {
+    rig.shoeMaterial.color.setHex(rig.baseShoeColor);
+  }
+}
+
+export function updateCharacterAuras(
+  rig: CharacterRig,
+  worldTime: number,
+  speedRatio: number,
+  shield: boolean,
+  magnet: boolean,
+  tripleJump: boolean
+): void {
+  if (rig.capePivot.visible) {
+    rig.capePivot.rotation.x = 0.16 + speedRatio * 0.55 + Math.sin(worldTime * 6.5) * 0.08;
+  }
+  if (rig.chickenBodyGroup.visible) {
+    const flap = Math.sin(worldTime * (6.5 + speedRatio * 9)) * (0.28 + speedRatio * 0.35);
+    rig.chickenLeftWing.rotation.z = -0.18 - flap;
+    rig.chickenRightWing.rotation.z = 0.18 + flap;
+  }
+  if (rig.fairyWings.visible) {
+    const s = 0.94 + Math.sin(worldTime * 11) * 0.1;
+    rig.fairyWings.scale.set(s, 1, 1);
+  }
+  if (rig.haloMesh.visible) {
+    rig.haloMesh.position.y = (rig.id === 'gregorio' ? 0.94 : 0.85) + Math.sin(worldTime * 3.4) * 0.035;
+    rig.haloMesh.rotation.z += 0.015;
+  }
+  rig.shieldAura.visible = shield;
+  if (shield) {
+    const s = 1 + Math.sin(worldTime * 5.2) * 0.045;
+    rig.shieldAura.scale.setScalar(s);
+    rig.shieldAura.rotation.y += 0.018;
+  }
+  rig.magnetAura.visible = magnet;
+  if (magnet) {
+    const s = 0.94 + Math.sin(worldTime * 6.8) * 0.09;
+    rig.magnetAura.scale.setScalar(s);
+    rig.magnetAura.rotation.z -= 0.04;
+  }
+  rig.tripleAura.visible = tripleJump;
+  if (tripleJump) {
+    const s = 0.92 + Math.sin(worldTime * 7.6) * 0.08;
+    rig.tripleAura.scale.setScalar(s);
+    rig.tripleAura.position.y = 0.14 + Math.sin(worldTime * 5.2) * 0.06;
+  }
 }
 
 /**
