@@ -1,0 +1,6 @@
+{
+  "name": "Gregorio y Gisselle: Aventura en las Nubes",
+  "description": "Un juego de plataformas en 3D lleno de saltos, obstáculos y monedas protagonizado por Gregorio y Gisselle.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

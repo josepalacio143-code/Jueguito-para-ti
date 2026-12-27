@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react';
+import { GameEngine } from './game/GameEngine';
+import { LEVELS } from './game/levels';
+import type { CharacterId, HudSnapshot } from './game/types';
+import { TitleScreen } from './components/TitleScreen';
+import { GameHud } from './components/GameHud';
+import { OverlayModal } from './components/OverlayModal';
+
+const INITIAL_HUD: HudSnapshot = {
+  mode: 'title',
+  levelIndex: 0,
+  levelName: LEVELS[0].name,
+  totalLevels: LEVELS.length,
+  activeCharacter: 'gregorio',
+  coins: 0,
+  totalCoins: LEVELS[0].coins.length,
+  score: 0,
+  hearts: 3,
+  maxHearts: 3,
+  elapsed: 0,
+  combo: 0,
+  muted: false,
+  progress: 0,
+  dashReady: true,
+  starsEarned: 0,
+  bestScores: Array(LEVELS.length).fill(0),
+  bestStars: Array(LEVELS.length).fill(0),
+  unlockedLevels: LEVELS.length,
+  lastBonkToast: '',
+};
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+  const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const engine = new GameEngine(container, (snapshot) => {
+      setHud(snapshot);
+    });
+    engineRef.current = engine;
+
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const handleSelectCharacter = (id: CharacterId) => {
+    engineRef.current?.selectCharacter(id);
+  };
+
+  const handleSelectLevel = (idx: number) => {
+    engineRef.current?.selectLevel(idx);
+  };
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-[#7ec8f2]">
+      {/* Isolated WebGL canvas mount container (never re-rendered by React state) */}
+      <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+
+      {hud.mode === 'title' && (
+        <TitleScreen
+          activeCharacter={hud.activeCharacter}
+          levelIndex={hud.levelIndex}
+          bestStars={hud.bestStars}
+          muted={hud.muted}
+          onSelectCharacter={handleSelectCharacter}
+          onSelectLevel={handleSelectLevel}
+          onStart={() => engineRef.current?.startGame()}
+          onToggleMute={() => engineRef.current?.toggleMute()}
+        />
+      )}
+
+      {hud.mode !== 'title' && (
+        <GameHud
+          hud={hud}
+          onSwitchCharacter={() => engineRef.current?.switchCharacter()}
+          onTogglePause={() => engineRef.current?.togglePause()}
+          onToggleMute={() => engineRef.current?.toggleMute()}
+          onTouchMove={(x, z) => engineRef.current?.setTouchMove(x, z)}
+          onTouchJump={() => engineRef.current?.triggerTouchJump()}
+          onTouchDash={() => engineRef.current?.triggerDash()}
+        />
+      )}
+
+      <OverlayModal
+        hud={hud}
+        onResume={() => engineRef.current?.togglePause()}
+        onRestart={() => engineRef.current?.restartLevel()}
+        onNextLevel={() => engineRef.current?.nextLevel()}
+        onTitle={() => engineRef.current?.returnToTitle()}
+      />
+    </div>
+  );
+}
