@@ -14,14 +14,14 @@ export const CHARACTERS: Record<CharacterId, CharacterMeta> = {
   gregorio: {
     id: 'gregorio',
     name: 'Gregorio',
-    portraitUrl: '/assets/aistudio/WhatsApp_Image_2026-12-27_at_11.05.00_AM_d4867399.jpeg',
+    portraitUrl: `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_2026-12-27_at_11.05.00_AM_d4867399.jpeg`,
     accentColor: '#4f8fcb',
     secondaryColor: '#25272d',
   },
   gisselle: {
     id: 'gisselle',
     name: 'Gisselle',
-    portraitUrl: '/assets/aistudio/WhatsApp_Image_2026-12-227_at_11.05.00_AM_c9ecd4a6.jpeg',
+    portraitUrl: `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_2026-12-227_at_11.05.00_AM_c9ecd4a6.jpeg`,
     accentColor: '#d94d58',
     secondaryColor: '#262f59',
   },
