@@ -870,6 +870,78 @@ export function buildLevelWorld(
         pad.receiveShadow = true;
         pg.add(pad);
       }
+    } else if (def.kind === 'stone') {
+      const slab = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
+        stoneMat
+      );
+      slab.position.y = -def.h / 2;
+      slab.receiveShadow = true;
+      slab.castShadow = true;
+      pg.add(slab);
+      // Warm brass corner trim frame
+      const trim = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w + 0.16, 0.16, def.d + 0.16)),
+        goldTrimMat
+      );
+      trim.position.y = -0.1;
+      pg.add(trim);
+    } else if (def.kind === 'gold') {
+      const slab = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
+        goldTrimMat
+      );
+      slab.position.y = -def.h / 2;
+      slab.receiveShadow = true;
+      pg.add(slab);
+      const top = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w - 0.5, 0.08, def.d - 0.5)),
+        stoneMat
+      );
+      top.position.y = 0.02;
+      top.receiveShadow = true;
+      pg.add(top);
+    } else if (def.kind === 'wood') {
+      const deck = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
+        woodMat
+      );
+      deck.position.y = -def.h / 2;
+      deck.receiveShadow = true;
+      deck.castShadow = true;
+      pg.add(deck);
+      // Low side bumper rails for charming bridge look
+      const railG = trackGeo(new THREE.BoxGeometry(0.28, 0.34, def.d));
+      const rl = new THREE.Mesh(railG, fenceMat);
+      rl.position.set(-def.w / 2 + 0.14, 0.17, 0);
+      const rr = new THREE.Mesh(railG, fenceMat);
+      rr.position.set(def.w / 2 - 0.14, 0.17, 0);
+      pg.add(rl, rr);
+    } else if (def.kind === 'cloud') {
+      const slab = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
+        cloudTileMat
+      );
+      slab.position.y = -def.h / 2;
+      slab.receiveShadow = true;
+      pg.add(slab);
+      // Fluffy cloud puffs tucked underneath
+      const puffMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: 0xfbfdff, roughness: 0.96, metalness: 0 })
+      );
+      const puffGeo = trackGeo(new THREE.SphereGeometry(0.7, 10, 8));
+      for (const [px, pz] of [
+        [-def.w * 0.32, -def.d * 0.32],
+        [def.w * 0.32, -def.d * 0.32],
+        [-def.w * 0.32, def.d * 0.32],
+        [def.w * 0.32, def.d * 0.32],
+        [0, 0],
+      ]) {
+        const pf = new THREE.Mesh(puffGeo, puffMat);
+        pf.position.set(px, -def.h - 0.15, pz);
+        pf.scale.set(1.3, 0.72, 1.3);
+        pg.add(pf);
+      }
     }
 
     // --- NON-COLLIDING SIGNATURE 3D ENVIRONMENT ACCENTS (only for custom themes; default untouched!) ---
@@ -953,78 +1025,6 @@ export function buildLevelWorld(
           tip.position.set(px, 2.22, pz);
           pg.add(shaft, tip);
         }
-      }
-    } else if (def.kind === 'stone') {
-      const slab = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
-        stoneMat
-      );
-      slab.position.y = -def.h / 2;
-      slab.receiveShadow = true;
-      slab.castShadow = true;
-      pg.add(slab);
-      // Warm brass corner trim frame
-      const trim = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w + 0.16, 0.16, def.d + 0.16)),
-        goldTrimMat
-      );
-      trim.position.y = -0.1;
-      pg.add(trim);
-    } else if (def.kind === 'gold') {
-      const slab = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
-        goldTrimMat
-      );
-      slab.position.y = -def.h / 2;
-      slab.receiveShadow = true;
-      pg.add(slab);
-      const top = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w - 0.5, 0.08, def.d - 0.5)),
-        stoneMat
-      );
-      top.position.y = 0.02;
-      top.receiveShadow = true;
-      pg.add(top);
-    } else if (def.kind === 'wood') {
-      const deck = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
-        woodMat
-      );
-      deck.position.y = -def.h / 2;
-      deck.receiveShadow = true;
-      deck.castShadow = true;
-      pg.add(deck);
-      // Low side bumper rails for charming bridge look
-      const railG = trackGeo(new THREE.BoxGeometry(0.28, 0.34, def.d));
-      const rl = new THREE.Mesh(railG, fenceMat);
-      rl.position.set(-def.w / 2 + 0.14, 0.17, 0);
-      const rr = new THREE.Mesh(railG, fenceMat);
-      rr.position.set(def.w / 2 - 0.14, 0.17, 0);
-      pg.add(rl, rr);
-    } else if (def.kind === 'cloud') {
-      const slab = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(def.w, def.h, def.d)),
-        cloudTileMat
-      );
-      slab.position.y = -def.h / 2;
-      slab.receiveShadow = true;
-      pg.add(slab);
-      // Fluffy cloud puffs tucked underneath
-      const puffMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xfbfdff, roughness: 0.96, metalness: 0 })
-      );
-      const puffGeo = trackGeo(new THREE.SphereGeometry(0.7, 10, 8));
-      for (const [px, pz] of [
-        [-def.w * 0.32, -def.d * 0.32],
-        [def.w * 0.32, -def.d * 0.32],
-        [-def.w * 0.32, def.d * 0.32],
-        [def.w * 0.32, def.d * 0.32],
-        [0, 0],
-      ]) {
-        const pf = new THREE.Mesh(puffGeo, puffMat);
-        pf.position.set(px, -def.h - 0.15, pz);
-        pf.scale.set(1.3, 0.72, 1.3);
-        pg.add(pf);
       }
     }
 

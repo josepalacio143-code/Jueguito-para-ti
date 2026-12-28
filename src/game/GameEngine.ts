@@ -595,11 +595,32 @@ export class GameEngine {
     if (this.mode === 'title') {
       this.loadLevel(this.levelIndex, 'title');
     } else if (this.world) {
-      // Rebuild live world meshes without losing player progress, coins, hearts, or position!
+      // Rebuild live world meshes without losing player progress, coins, hearts, enemies, or boss state!
       const collectedFlags = this.world.coins.map((c) => c.collected);
       const heartFlags = this.world.hearts.map((h) => h.collected);
       const cpFlags = this.world.checkpoints.map((cp) => cp.activated);
       const boxFlags = this.world.powerUpBoxes.map((b) => b.opened);
+      const beetleState = this.world.beetles.map((e) => ({ alive: e.alive, x: e.x, y: e.y, z: e.z, respawnAnim: e.respawnAnim }));
+      const frogState = this.world.frogs.map((e) => ({ alive: e.alive, x: e.x, y: e.y, z: e.z }));
+      const wolfState = this.world.wolves.map((e) => ({ alive: e.alive, hp: e.hp, x: e.x, y: e.y, z: e.z, hurtTimer: e.hurtTimer }));
+      const evilChickenState = this.world.evilChickens.map((e) => ({ alive: e.alive, x: e.x, y: e.y, z: e.z }));
+      const beeState = this.world.bees.map((e) => ({ alive: e.alive, x: e.x, y: e.y, z: e.z }));
+      const crabState = this.world.crabs.map((e) => ({ alive: e.alive, x: e.x, y: e.y, z: e.z }));
+      const golemState = this.world.golems.map((e) => ({ alive: e.alive, hp: e.hp, x: e.x, y: e.y, z: e.z, hurtTimer: e.hurtTimer }));
+      const bossState = this.world.boss
+        ? {
+            hp: this.world.boss.hp,
+            active: this.world.boss.active,
+            defeated: this.world.boss.defeated,
+            x: this.world.boss.x,
+            y: this.world.boss.y,
+            z: this.world.boss.z,
+            jumpY: this.world.boss.jumpY,
+            defeatAnim: this.world.boss.defeatAnim,
+            hurtTimer: this.world.boss.hurtTimer,
+            goalVisible: this.world.goalGroup.visible,
+          }
+        : null;
       const lvl = LEVELS[this.levelIndex];
       this.scene.remove(this.world.group);
       this.world.dispose();
@@ -629,6 +650,95 @@ export class GameEngine {
           b.mesh.visible = false;
         }
       });
+      this.world.beetles.forEach((e, i) => {
+        const s = beetleState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.respawnAnim = s.respawnAnim;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.frogs.forEach((e, i) => {
+        const s = frogState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.wolves.forEach((e, i) => {
+        const s = wolfState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.hp = s.hp;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.hurtTimer = s.hurtTimer;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.evilChickens.forEach((e, i) => {
+        const s = evilChickenState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.bees.forEach((e, i) => {
+        const s = beeState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.crabs.forEach((e, i) => {
+        const s = crabState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      this.world.golems.forEach((e, i) => {
+        const s = golemState[i];
+        if (!s) return;
+        e.alive = s.alive;
+        e.hp = s.hp;
+        e.x = s.x;
+        e.y = s.y;
+        e.z = s.z;
+        e.hurtTimer = s.hurtTimer;
+        e.group.visible = s.alive;
+        e.group.position.set(s.x, s.y, s.z);
+      });
+      if (this.world.boss && bossState) {
+        this.world.boss.hp = bossState.hp;
+        this.world.boss.active = bossState.active;
+        this.world.boss.defeated = bossState.defeated;
+        this.world.boss.x = bossState.x;
+        this.world.boss.y = bossState.y;
+        this.world.boss.z = bossState.z;
+        this.world.boss.jumpY = bossState.jumpY;
+        this.world.boss.defeatAnim = bossState.defeatAnim;
+        this.world.boss.hurtTimer = bossState.hurtTimer;
+        this.world.boss.group.visible = !bossState.defeated;
+        this.world.boss.group.position.set(bossState.x, bossState.y + bossState.jumpY, bossState.z);
+        this.world.goalGroup.visible = bossState.goalVisible;
+      }
       this.audio.playPowerUp();
       this.pushHud(true);
     } else {

@@ -722,8 +722,8 @@ export const ENVIRONMENT_THEMES: EnvironmentThemeMeta[] = [
     hemiSky: 0xa3d8ff,
     hemiGround: 0x5c8b54,
     hemiIntensity: 1.0,
-    sunColor: 0xfff3d6,
-    sunIntensity: 1.85,
+    sunColor: 0xfff4da,
+    sunIntensity: 2.05,
     particleKind: 'none',
   },
   {
