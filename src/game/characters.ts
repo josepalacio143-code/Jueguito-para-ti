@@ -17,12 +17,27 @@ export interface CharacterRig {
   shadowMesh: THREE.Mesh;
   materials: THREE.MeshStandardMaterial[];
   skinMaterial: THREE.MeshStandardMaterial;
+  bodySkinMaterial: THREE.MeshStandardMaterial;
+  ninjaClothMaterial: THREE.MeshStandardMaterial;
+  cuffMaterial: THREE.MeshStandardMaterial;
   shirtMaterial: THREE.MeshStandardMaterial;
   pantsMaterial: THREE.MeshStandardMaterial;
   shoeMaterial: THREE.MeshStandardMaterial;
+  baseSkinColor: number;
+  baseCuffColor: number;
   baseShirtColor: number;
   basePantsColor: number;
   baseShoeColor: number;
+  headMesh: THREE.Mesh;
+  waistButtonMesh: THREE.Mesh;
+  shoeDetailMeshes: THREE.Object3D[];
+  earsGroup: THREE.Group;
+  nonEyeFaceGroup: THREE.Group;
+  glassesGroup?: THREE.Group;
+  necklaceGroup?: THREE.Group;
+  bangsGroup?: THREE.Group;
+  ninjaBodyGroup: THREE.Group;
+  ninjaLimbWraps: THREE.Object3D[];
   crownGroup: THREE.Group;
   crownMat: THREE.MeshStandardMaterial;
   crownGemMat: THREE.MeshStandardMaterial;
@@ -287,6 +302,13 @@ export function buildCharacterRig(
   const skinMat = trackMat(
     new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.68, metalness: 0.0 })
   );
+  // Dedicated material for neck, forearms & hands so full-body ninja suit wraps them seamlessly
+  const bodySkinMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.68, metalness: 0.0 })
+  );
+  const ninjaClothMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.86, metalness: 0.04 })
+  );
   const innerEarMat = trackMat(
     new THREE.MeshStandardMaterial({ color: innerEarColor, roughness: 0.78, metalness: 0.0 })
   );
@@ -329,6 +351,15 @@ export function buildCharacterRig(
     new THREE.MeshStandardMaterial({ color: 0xf6c544, roughness: 0.2, metalness: 0.92 })
   );
 
+  const shoeDetailMeshes: THREE.Object3D[] = [];
+  const ninjaLimbWraps: THREE.Object3D[] = [];
+  const ninjaCrimsonMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xd92b3a, roughness: 0.56, metalness: 0.05 })
+  );
+  const ninjaTrimMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.78, metalness: 0.06 })
+  );
+
   // --- LEGS & SHOES (pivot at hip y = 0.34, feet flush at y = 0) ---
   const buildLeg = (side: -1 | 1): THREE.Group => {
     const leg = new THREE.Group();
@@ -351,6 +382,16 @@ export function buildCharacterRig(
     cuff.castShadow = true;
     leg.add(cuff);
 
+    // Shinobi crimson ankle/shin wrap (visible only in ninja outfit)
+    const shinWrap = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.102, 0.099, 0.075, 14)),
+      ninjaCrimsonMat
+    );
+    shinWrap.position.y = -0.21;
+    shinWrap.visible = false;
+    leg.add(shinWrap);
+    ninjaLimbWraps.push(shinWrap);
+
     // Cute sneaker / shoe
     const shoe = new THREE.Mesh(
       trackGeo(new THREE.SphereGeometry(0.1, 14, 10)),
@@ -369,6 +410,7 @@ export function buildCharacterRig(
       sole.scale.set(1, 1, 1.32);
       sole.position.set(0, -0.324, 0.042);
       leg.add(sole);
+      shoeDetailMeshes.push(sole);
 
       const laceBar = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(0.09, 0.018, 0.05)),
@@ -377,6 +419,7 @@ export function buildCharacterRig(
       laceBar.position.set(0, -0.25, 0.09);
       laceBar.rotation.x = 0.25;
       leg.add(laceBar);
+      shoeDetailMeshes.push(laceBar);
     }
 
     return leg;
@@ -418,13 +461,17 @@ export function buildCharacterRig(
 
   const neck = new THREE.Mesh(
     trackGeo(new THREE.CylinderGeometry(0.082, 0.095, 0.14, 14)),
-    skinMat
+    bodySkinMat
   );
   neck.position.y = 0.79;
   bodyPivot.add(neck);
 
   // Gisselle's gold chain necklace + red heart pendant
+  let necklaceGroup: THREE.Group | undefined;
   if (!isGregorio) {
+    necklaceGroup = new THREE.Group();
+    bodyPivot.add(necklaceGroup);
+
     const chain = new THREE.Mesh(
       trackGeo(new THREE.TorusGeometry(0.11, 0.011, 8, 22, Math.PI * 1.15)),
       goldMat
@@ -432,7 +479,7 @@ export function buildCharacterRig(
     chain.rotation.x = Math.PI * 0.52;
     chain.rotation.z = -Math.PI * 0.07;
     chain.position.set(0, 0.74, 0.095);
-    bodyPivot.add(chain);
+    necklaceGroup.add(chain);
 
     const pendantGeo = trackGeo(
       new THREE.ExtrudeGeometry(createHeartShape(0.042), {
@@ -448,7 +495,7 @@ export function buildCharacterRig(
     );
     const pendant = new THREE.Mesh(pendantGeo, pendantMat);
     pendant.position.set(0, 0.655, 0.185);
-    bodyPivot.add(pendant);
+    necklaceGroup.add(pendant);
   }
 
   // --- ARMS (pivot at shoulders) ---
@@ -467,16 +514,27 @@ export function buildCharacterRig(
 
     const forearm = new THREE.Mesh(
       trackGeo(new THREE.CapsuleGeometry(0.056, 0.19, 8, 12)),
-      skinMat
+      bodySkinMat
     );
     forearm.position.set(side * 0.075, -0.175, 0.02);
     forearm.rotation.z = side * 0.28;
     forearm.castShadow = true;
     arm.add(forearm);
 
+    // Shinobi crimson wrist wrap (visible only in ninja outfit)
+    const wristWrap = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.062, 0.06, 0.055, 12)),
+      ninjaCrimsonMat
+    );
+    wristWrap.position.set(side * 0.095, -0.23, 0.028);
+    wristWrap.rotation.z = side * 0.28;
+    wristWrap.visible = false;
+    arm.add(wristWrap);
+    ninjaLimbWraps.push(wristWrap);
+
     const hand = new THREE.Mesh(
       trackGeo(new THREE.SphereGeometry(0.062, 12, 10)),
-      skinMat
+      bodySkinMat
     );
     hand.position.set(side * 0.108, -0.295, 0.032);
     arm.add(hand);
@@ -504,6 +562,8 @@ export function buildCharacterRig(
   headCenter.add(head);
 
   // --- Ears with soft inner ear recess (+ gold stud earrings for Gisselle!) ---
+  const earsGroup = new THREE.Group();
+  headCenter.add(earsGroup);
   for (const side of [-1, 1] as const) {
     const ear = new THREE.Mesh(
       trackGeo(new THREE.SphereGeometry(0.092, 16, 12)),
@@ -511,7 +571,7 @@ export function buildCharacterRig(
     );
     ear.scale.set(0.62, 1.0, 0.82);
     ear.position.set(side * 0.448, -0.04, -0.02);
-    headCenter.add(ear);
+    earsGroup.add(ear);
 
     const innerEar = new THREE.Mesh(
       trackGeo(new THREE.SphereGeometry(0.056, 12, 10)),
@@ -519,7 +579,7 @@ export function buildCharacterRig(
     );
     innerEar.scale.set(0.45, 0.88, 0.55);
     innerEar.position.set(side * 0.464, -0.042, 0.008);
-    headCenter.add(innerEar);
+    earsGroup.add(innerEar);
 
     if (!isGregorio) {
       const earring = new THREE.Mesh(
@@ -527,7 +587,7 @@ export function buildCharacterRig(
         goldMat
       );
       earring.position.set(side * 0.468, -0.105, 0.038);
-      headCenter.add(earring);
+      earsGroup.add(earring);
     }
   }
 
@@ -668,6 +728,10 @@ export function buildCharacterRig(
     }
   }
 
+  // Non-eye face features grouped so the full-body ninja mask shows ONLY the eyes
+  const nonEyeFaceGroup = new THREE.Group();
+  headCenter.add(nonEyeFaceGroup);
+
   // --- SCULPTED 3D EYEBROWS (bold for Gregorio, soft & fine for Gisselle) ---
   for (const side of [-1, 1] as const) {
     const bIn = sampleHeadSurface(side * (isGregorio ? 0.068 : 0.078), isGregorio ? 0.118 : 0.128, 0.012);
@@ -680,7 +744,7 @@ export function buildCharacterRig(
       browMat
     );
     browMesh.castShadow = false;
-    headCenter.add(browMesh);
+    nonEyeFaceGroup.add(browMesh);
     // Soft rounded caps
     for (const endPt of [bIn.point, bOut.point]) {
       const cap = new THREE.Mesh(
@@ -688,7 +752,7 @@ export function buildCharacterRig(
         browMat
       );
       cap.position.copy(endPt);
-      headCenter.add(cap);
+      nonEyeFaceGroup.add(cap);
     }
   }
 
@@ -700,7 +764,7 @@ export function buildCharacterRig(
   );
   nose.scale.set(1.05, 0.85, 0.8);
   nose.position.copy(noseSample.point);
-  headCenter.add(nose);
+  nonEyeFaceGroup.add(nose);
 
   // --- SWEET SCULPTED 3D SMILE ---
   const smileMat = trackMat(
@@ -714,11 +778,11 @@ export function buildCharacterRig(
     trackGeo(new THREE.TubeGeometry(smileCurve, 12, 0.01, 8, false)),
     smileMat
   );
-  headCenter.add(smileMesh);
+  nonEyeFaceGroup.add(smileMesh);
   for (const endPt of [sL.point, sR.point]) {
     const cap = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.0095, 8, 6)), smileMat);
     cap.position.copy(endPt);
-    headCenter.add(cap);
+    nonEyeFaceGroup.add(cap);
   }
 
   // --- SOFT ROSY CHEEKS (+ Gisselle's signature 3 tiny coral blush dashes!) ---
@@ -743,7 +807,7 @@ export function buildCharacterRig(
     blush.scale.set(1.22, 0.72, 1);
     blush.position.copy(bSample.point);
     blush.rotation.set(bSample.pitch * 0.65, bSample.yaw, 0);
-    headCenter.add(blush);
+    nonEyeFaceGroup.add(blush);
 
     if (!isGregorio) {
       for (const idx of [-1, 0, 1]) {
@@ -754,7 +818,7 @@ export function buildCharacterRig(
         );
         dash.position.copy(dSample.point);
         dash.rotation.set(dSample.pitch * 0.6, dSample.yaw, -0.35);
-        headCenter.add(dash);
+        nonEyeFaceGroup.add(dash);
       }
     }
   }
@@ -762,9 +826,13 @@ export function buildCharacterRig(
   const hairCrownGroup = new THREE.Group();
   headCenter.add(hairCrownGroup);
   let hairBack: THREE.Group | undefined;
+  let glassesGroup: THREE.Group | undefined;
+  let bangsGroup: THREE.Group | undefined;
 
   if (isGregorio) {
     // --- GREGORIO'S SIGNATURE THICK 3D RECTANGULAR GLASSES ---
+    glassesGroup = new THREE.Group();
+    headCenter.add(glassesGroup);
     const frameMat = trackMat(
       new THREE.MeshStandardMaterial({ color: 0x1e1c20, roughness: 0.26, metalness: 0.16 })
     );
@@ -797,7 +865,7 @@ export function buildCharacterRig(
       const rimGroup = new THREE.Group();
       rimGroup.position.copy(eyeS.point);
       rimGroup.rotation.y = side * 0.18;
-      headCenter.add(rimGroup);
+      glassesGroup.add(rimGroup);
 
       const rim = new THREE.Mesh(rimGeo, frameMat);
       rim.castShadow = false;
@@ -815,7 +883,7 @@ export function buildCharacterRig(
       arm.position.set(side * 0.355, 0.004, 0.212);
       arm.rotation.y = -side * 0.34;
       arm.rotation.x = 0.08;
-      headCenter.add(arm);
+      glassesGroup.add(arm);
     }
 
     // Solid sculpted bridge between the two frames
@@ -824,7 +892,7 @@ export function buildCharacterRig(
       frameMat
     );
     bridge.position.set(0, 0.028, 0.432);
-    headCenter.add(bridge);
+    glassesGroup.add(bridge);
 
     // --- GREGORIO'S CURLY AFRO HAIR (hugging hairline cleanly above his bold brows!) ---
     const hairCap = new THREE.Mesh(
@@ -935,6 +1003,8 @@ export function buildCharacterRig(
       { xRoot: 0.185, xMid: 0.215, xTip: 0.235, yTip: 0.162, w: 0.046 },
       { xRoot: 0.28, xMid: 0.33, xTip: 0.36, yTip: 0.1, w: 0.05 },
     ];
+    bangsGroup = new THREE.Group();
+    headCenter.add(bangsGroup);
     for (const b of bangSpecs) {
       const p0 = sampleHeadSurface(b.xRoot, 0.29, 0.026).point;
       const p1 = sampleHeadSurface(b.xMid, (0.29 + b.yTip) * 0.52, 0.024).point;
@@ -945,7 +1015,7 @@ export function buildCharacterRig(
         hairMat
       );
       strand.castShadow = false;
-      headCenter.add(strand);
+      bangsGroup.add(strand);
     }
 
     // Long flowing wavy locks behind & flanking shoulders (gold earrings stay 100% visible!)
@@ -1029,23 +1099,23 @@ export function buildCharacterRig(
     return bg;
   };
 
-  // Crown (tall 5-point king crown for Gregorio, dainty curved tiara for Gisselle!)
+  // Crown (tall 5-point king crown perched atop Gregorio's FULL afro / dainty tiara for Gisselle!)
   const crownGroup = new THREE.Group();
-  crownGroup.position.set(0, isGregorio ? 0.55 : 0.43, isGregorio ? -0.08 : 0.01);
+  crownGroup.position.set(0, isGregorio ? 0.57 : 0.43, isGregorio ? -0.08 : 0.01);
   crownGroup.visible = false;
   const crownMat = mkStd(0xffd147, 0.22, 0.85, 0x4d3200, 0.25);
   const crownGemMat = mkStd(0x3ec8ff, 0.12, 0.25, 0x1e88c9, 0.55);
   if (isGregorio) {
-    const crownBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.30, 0.26, 0.14, 10)), crownMat);
+    const crownBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.31, 0.27, 0.14, 10)), crownMat);
     crownBase.position.y = 0.07;
     crownGroup.add(crownBase);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const spike = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.072, 0.16, 4)), crownMat);
-      spike.position.set(Math.sin(a) * 0.24, 0.2, Math.cos(a) * 0.24);
+      spike.position.set(Math.sin(a) * 0.25, 0.2, Math.cos(a) * 0.25);
       crownGroup.add(spike);
       const jewel = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.036, 8, 8)), crownGemMat);
-      jewel.position.set(Math.sin(a) * 0.275, 0.085, Math.cos(a) * 0.275);
+      jewel.position.set(Math.sin(a) * 0.285, 0.085, Math.cos(a) * 0.285);
       crownGroup.add(jewel);
     }
   } else {
@@ -1069,19 +1139,19 @@ export function buildCharacterRig(
   }
   headCenter.add(crownGroup);
 
-  // Sport Cap (Gregorio - full-fit cap with gently tucked hair) / Tennis Visor + Bow (Gisselle)
+  // Sport Cap (Gregorio - sits proudly on top of FULL curly afro!) / Tennis Visor + Bow (Gisselle)
   const capGroup = new THREE.Group();
   if (isGregorio) {
-    capGroup.position.set(0, 0.18, -0.04);
-    const dome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.49, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.50)), greenMat);
-    dome.scale.set(1.10, 0.78, 1.08);
-    const trim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.505, 0.028, 8, 26)), whiteMat);
+    capGroup.position.set(0, 0.27, -0.05);
+    const dome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.51, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52)), greenMat);
+    dome.scale.set(1.13, 0.78, 1.12);
+    const trim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.525, 0.03, 8, 28)), whiteMat);
     trim.rotation.x = Math.PI / 2;
-    trim.scale.set(1.06, 1.04, 1);
-    const brim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.36, 0.38, 0.036, 18, 1, false, -Math.PI * 0.42, Math.PI * 0.84)), whiteMat);
-    brim.position.set(0, 0.03, 0.32);
-    const btn = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.042, 8, 8)), whiteMat);
-    btn.position.set(0, 0.39, 0);
+    trim.scale.set(1.09, 1.07, 1);
+    const brim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.38, 0.40, 0.036, 18, 1, false, -Math.PI * 0.42, Math.PI * 0.84)), whiteMat);
+    brim.position.set(0, 0.025, 0.34);
+    const btn = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.044, 8, 8)), whiteMat);
+    btn.position.set(0, 0.405, 0);
     capGroup.add(dome, trim, brim, btn);
   } else {
     capGroup.position.set(0, 0.21, -0.03);
@@ -1098,13 +1168,13 @@ export function buildCharacterRig(
   capGroup.visible = false;
   headCenter.add(capGroup);
 
-  // Explorer Safari Hat (sized cleanly above tucked afro / Gisselle crown)
+  // Explorer Safari Hat (sized cleanly ABOVE Gregorio's FULL afro / Gisselle crown)
   const explorerGroup = new THREE.Group();
-  explorerGroup.position.set(0, isGregorio ? 0.49 : 0.41, isGregorio ? -0.06 : -0.05);
-  const expBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.62 : 0.60, isGregorio ? 0.64 : 0.62, 0.045, 24)), isGregorio ? strawMat : brownMat);
-  const expCrown = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.32 : 0.30, isGregorio ? 0.38 : 0.36, isGregorio ? 0.24 : 0.22, 18)), isGregorio ? strawMat : brownMat);
+  explorerGroup.position.set(0, isGregorio ? 0.535 : 0.41, isGregorio ? -0.07 : -0.05);
+  const expBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.64 : 0.60, isGregorio ? 0.66 : 0.62, 0.045, 24)), isGregorio ? strawMat : brownMat);
+  const expCrown = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.34 : 0.30, isGregorio ? 0.40 : 0.36, isGregorio ? 0.24 : 0.22, 18)), isGregorio ? strawMat : brownMat);
   expCrown.position.y = 0.12;
-  const expBand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.37 : 0.35, isGregorio ? 0.385 : 0.365, 0.06, 18)), isGregorio ? brownMat : pinkMat);
+  const expBand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.39 : 0.35, isGregorio ? 0.405 : 0.365, 0.06, 18)), isGregorio ? brownMat : pinkMat);
   expBand.position.y = 0.055;
   explorerGroup.add(expBrim, expCrown, expBand);
   if (!isGregorio) {
@@ -1116,15 +1186,15 @@ export function buildCharacterRig(
   explorerGroup.visible = false;
   headCenter.add(explorerGroup);
 
-  // Beach / Summer (Surf headband wrapping cleanly around afro / Wide straw sun hat for Gisselle)
+  // Beach / Summer (Surf headband wrapping cleanly around FULL afro / Wide straw sun hat for Gisselle)
   const sunHatGroup = new THREE.Group();
   if (isGregorio) {
-    sunHatGroup.position.set(0, 0.24, -0.06);
-    const surfBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.55, 0.042, 8, 28)), skyBlueMat);
+    sunHatGroup.position.set(0, 0.25, -0.06);
+    const surfBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.57, 0.042, 8, 28)), skyBlueMat);
     surfBand.rotation.x = Math.PI / 2;
-    surfBand.scale.set(1.07, 0.96, 1);
+    surfBand.scale.set(1.07, 0.98, 1);
     const sunGlint = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.54, 0.12, 0.045)), darkMat);
-    sunGlint.position.set(0, 0.05, 0.47);
+    sunGlint.position.set(0, 0.05, 0.50);
     sunHatGroup.add(surfBand, sunGlint);
   } else {
     sunHatGroup.position.set(0, 0.39, -0.05);
@@ -1233,38 +1303,38 @@ export function buildCharacterRig(
   chickenBodyGroup.add(chickenLeftWing, chickenRightWing);
   bodyPivot.add(chickenBodyGroup);
 
-  // Superhero Headband & Crest (curved cleanly around hair & above glasses/brows!)
+  // Superhero Headband & Crest (curved cleanly around FULL hair & above glasses/brows!)
   const heroGroup = new THREE.Group();
   const maskMat = mkStd(0x1d4ed8, 0.4, 0.2);
   const heroBand = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(isGregorio ? 0.55 : 0.475, 0.042, 8, 28)),
+    trackGeo(new THREE.TorusGeometry(isGregorio ? 0.57 : 0.475, 0.042, 8, 28)),
     maskMat
   );
   heroBand.rotation.x = Math.PI / 2;
-  heroBand.scale.set(isGregorio ? 1.07 : 1.03, isGregorio ? 0.96 : 0.99, 1);
-  heroBand.position.set(0, 0.22, isGregorio ? -0.06 : -0.04);
+  heroBand.scale.set(isGregorio ? 1.07 : 1.03, isGregorio ? 0.98 : 0.99, 1);
+  heroBand.position.set(0, 0.23, isGregorio ? -0.06 : -0.04);
   heroGroup.add(heroBand);
-  const emblemZ = isGregorio ? 0.47 : 0.445;
+  const emblemZ = isGregorio ? 0.50 : 0.445;
   if (!isGregorio) {
     const star = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.065, 0)), yellowMat);
-    star.position.set(0, 0.25, emblemZ);
+    star.position.set(0, 0.26, emblemZ);
     heroGroup.add(star);
   } else {
     const crest = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.06, 0.17, 4)), yellowMat);
-    crest.position.set(0, 0.29, emblemZ);
+    crest.position.set(0, 0.30, emblemZ);
     heroGroup.add(crest);
   }
   heroGroup.visible = false;
   headCenter.add(heroGroup);
 
-  // Pirate Tricorn Hat (male gold emblem / female red plume)
+  // Pirate Tricorn Hat (sits above Gregorio's FULL afro; female red plume for Gisselle)
   const pirateGroup = new THREE.Group();
-  pirateGroup.position.set(0, isGregorio ? 0.49 : 0.41, isGregorio ? -0.06 : -0.05);
-  const hatBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.62 : 0.58, isGregorio ? 0.62 : 0.58, 0.04, 3)), darkMat);
+  pirateGroup.position.set(0, isGregorio ? 0.535 : 0.41, isGregorio ? -0.07 : -0.05);
+  const hatBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.64 : 0.58, isGregorio ? 0.64 : 0.58, 0.04, 3)), darkMat);
   hatBase.scale.set(1.05, 1, 0.85);
-  const hatDome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(isGregorio ? 0.39 : 0.36, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)), darkMat);
+  const hatDome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(isGregorio ? 0.41 : 0.36, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)), darkMat);
   const badge = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.058, 8, 8)), isGregorio ? yellowMat : redMat);
-  badge.position.set(0, 0.15, isGregorio ? 0.36 : 0.33);
+  badge.position.set(0, 0.15, isGregorio ? 0.38 : 0.33);
   pirateGroup.add(hatBase, hatDome, badge);
   if (!isGregorio) {
     const feather = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.052, 0.34, 6)), redMat);
@@ -1275,17 +1345,17 @@ export function buildCharacterRig(
   pirateGroup.visible = false;
   headCenter.add(pirateGroup);
 
-  // Forest Ranger Hat (Gregorio) / Blooming Floral Wreath (Gisselle)
+  // Forest Ranger Hat (above Gregorio's FULL afro) / Blooming Floral Wreath (Gisselle)
   const forestGroup = new THREE.Group();
   if (isGregorio) {
-    forestGroup.position.set(0, 0.48, -0.06);
-    const brimRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.40, 0.036, 8, 22)), greenMat);
+    forestGroup.position.set(0, 0.535, -0.07);
+    const brimRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.42, 0.036, 8, 22)), greenMat);
     brimRing.rotation.x = Math.PI / 2;
-    const cap = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.40, 0.42, 14)), greenMat);
-    cap.position.y = 0.2;
+    const cap = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.42, 0.44, 14)), greenMat);
+    cap.position.y = 0.21;
     cap.rotation.x = -0.22;
     const plume = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.042, 0.28, 5)), redMat);
-    plume.position.set(0.26, 0.22, -0.04);
+    plume.position.set(0.28, 0.22, -0.04);
     plume.rotation.z = -0.45;
     forestGroup.add(brimRing, cap, plume);
   } else {
@@ -1305,54 +1375,158 @@ export function buildCharacterRig(
   forestGroup.visible = false;
   headCenter.add(forestGroup);
 
-  // Ninja Crimson Headband (wraps completely OUTSIDE hair for both characters!)
+  // Full-Head Ninja Hood Trim & Crimson Shinobi Headband (head itself turns obsidian cloth; ONLY eyes stay visible!)
   const ninjaGroup = new THREE.Group();
+  // Snug crimson shinobi headband hugging flush against the hooded head (zero air gap!)
   const nBand = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(isGregorio ? 0.55 : 0.475, 0.038, 8, 28)),
-    redMat
+    trackGeo(new THREE.TorusGeometry(0.40, 0.036, 10, 32)),
+    ninjaCrimsonMat
   );
   nBand.rotation.x = Math.PI / 2;
-  nBand.scale.set(isGregorio ? 1.07 : 1.03, isGregorio ? 0.96 : 0.99, 1);
-  nBand.position.set(0, 0.22, isGregorio ? -0.06 : -0.04);
-  const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.09, 0.04)), silverMat);
-  plate.position.set(0, 0.22, isGregorio ? 0.47 : 0.44);
-  ninjaGroup.add(nBand, plate);
+  nBand.scale.set(1.06, 0.90, 1);
+  nBand.position.set(0, 0.185, -0.008);
+  ninjaGroup.add(nBand);
+
+  // Metallic shinobi forehead protector plate
+  const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.088, 0.034)), silverMat);
+  plate.position.set(0, 0.185, 0.365);
+  ninjaGroup.add(plate);
+  const plateTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.104, 0.022)), darkMat);
+  plateTrim.position.set(0, 0.185, 0.352);
+  ninjaGroup.add(plateTrim);
+
+  // Crisp stitched hood eye-slit framing bands (above & below eyes — keeps ONLY eyes peeking out!)
+  for (const slitY of [0.105, -0.108] as const) {
+    const pL = sampleHeadSurface(-0.275, slitY, 0.008).point;
+    const pCL = sampleHeadSurface(-0.11, slitY, 0.012).point;
+    const pC = sampleHeadSurface(0, slitY, 0.014).point;
+    const pCR = sampleHeadSurface(0.11, slitY, 0.012).point;
+    const pR = sampleHeadSurface(0.275, slitY, 0.008).point;
+    const seamCurve = new THREE.CatmullRomCurve3([pL, pCL, pC, pCR, pR]);
+    const seam = new THREE.Mesh(
+      trackGeo(new THREE.TubeGeometry(seamCurve, 18, 0.016, 8, false)),
+      ninjaTrimMat
+    );
+    ninjaGroup.add(seam);
+  }
+
+  // Subtle hood ridge seam over crown so silhouette reads unmistakably as tailored ninja cloth
+  const hoodCrest = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.405, 0.016, 8, 28, Math.PI)),
+    ninjaTrimMat
+  );
+  hoodCrest.rotation.y = Math.PI / 2;
+  hoodCrest.scale.set(0.95, 0.96, 1);
+  hoodCrest.position.set(0, 0.0, -0.005);
+  ninjaGroup.add(hoodCrest);
+
   if (isGregorio) {
     for (const s of [-1, 1] as const) {
-      const tail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.28, 0.025)), redMat);
-      tail.position.set(s * 0.08, 0.14, -0.60);
-      tail.rotation.x = 0.45;
-      tail.rotation.z = s * 0.25;
+      const tail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.062, 0.32, 0.024)), ninjaCrimsonMat);
+      tail.position.set(s * 0.072, 0.06, -0.405);
+      tail.rotation.x = 0.36;
+      tail.rotation.z = s * 0.24;
       ninjaGroup.add(tail);
     }
+    const knot = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.052, 10, 8)), ninjaCrimsonMat);
+    knot.position.set(0, 0.185, -0.375);
+    ninjaGroup.add(knot);
   } else {
-    const nBow = buildBow(redMat, 1.05);
-    nBow.position.set(0.36, 0.26, 0.22);
+    const nBow = buildBow(ninjaCrimsonMat, 1.04);
+    nBow.position.set(0.34, 0.20, 0.16);
     nBow.rotation.y = 0.65;
     ninjaGroup.add(nBow);
   }
   ninjaGroup.visible = false;
   headCenter.add(ninjaGroup);
 
-  // Knight Full Helmet (Gregorio - hides crown hair for crisp clip-free fit!) / Winged Valkyrie Tiara (Gisselle)
+  // Full-body shinobi torso details (high wrapped neck cowl, crimson obi sash & back katana!)
+  const ninjaBodyGroup = new THREE.Group();
+  ninjaBodyGroup.visible = false;
+  const neckCowl = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.145, 0.215, 0.145, 18)),
+    ninjaClothMat
+  );
+  neckCowl.position.set(0, 0.785, 0);
+  neckCowl.scale.set(1.06, 1, 0.88);
+  ninjaBodyGroup.add(neckCowl);
+
+  const cowlTrim = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.175, 0.032, 8, 22)),
+    ninjaCrimsonMat
+  );
+  cowlTrim.rotation.x = Math.PI / 2;
+  cowlTrim.scale.set(1.06, 0.88, 1);
+  cowlTrim.position.set(0, 0.75, 0);
+  ninjaBodyGroup.add(cowlTrim);
+
+  // Crimson waist sash (obi) + hanging tail knot
+  const obiSash = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.242, 0.248, 0.10, 20)),
+    ninjaCrimsonMat
+  );
+  obiSash.position.set(0, 0.45, 0);
+  obiSash.scale.set(1.06, 1, 0.83);
+  ninjaBodyGroup.add(obiSash);
+
+  const obiKnot = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.056, 10, 8)),
+    ninjaCrimsonMat
+  );
+  obiKnot.position.set(0, 0.45, 0.21);
+  ninjaBodyGroup.add(obiKnot);
+
+  for (const s of [-1, 1] as const) {
+    const sashEnd = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.048, 0.16, 0.02)),
+      ninjaCrimsonMat
+    );
+    sashEnd.position.set(s * 0.04, 0.36, 0.215);
+    sashEnd.rotation.z = s * 0.2;
+    ninjaBodyGroup.add(sashEnd);
+  }
+
+  // Diagonal shinobi katana scabbard & hilt across back (looks awesome from gameplay camera!)
+  const katanaPivot = new THREE.Group();
+  katanaPivot.position.set(0.02, 0.62, -0.22);
+  katanaPivot.rotation.z = -0.68;
+  const scabbard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.052, 0.62, 0.042)),
+    darkMat
+  );
+  const guard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.115, 0.026, 0.08)),
+    silverMat
+  );
+  guard.position.set(0, 0.32, 0);
+  const hilt = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 0.20, 8)),
+    ninjaCrimsonMat
+  );
+  hilt.position.set(0, 0.42, 0);
+  katanaPivot.add(scabbard, guard, hilt);
+  ninjaBodyGroup.add(katanaPivot);
+  bodyPivot.add(ninjaBodyGroup);
+
+  // Knight Helmet (sized over Gregorio's FULL afro so curly sides & nape still frame his face!) / Winged Valkyrie Tiara (Gisselle)
   const knightGroup = new THREE.Group();
   if (isGregorio) {
     const helm = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.50, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.64)),
+      trackGeo(new THREE.SphereGeometry(0.56, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.54)),
       silverMat
     );
-    helm.scale.set(1.08, 1.0, 1.04);
-    helm.position.set(0, 0.04, -0.05);
-    helm.rotation.x = -0.56;
-    const helmBack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.44, 16, 12)), silverMat);
-    helmBack.scale.set(1.02, 0.88, 0.88);
-    helmBack.position.set(0, -0.05, -0.14);
-    const helmRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.49, 0.03, 8, 26)), silverMat);
+    helm.scale.set(1.11, 1.04, 1.08);
+    helm.position.set(0, 0.07, -0.05);
+    helm.rotation.x = -0.58;
+    const helmBack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.50, 18, 14)), silverMat);
+    helmBack.scale.set(1.04, 0.90, 0.90);
+    helmBack.position.set(0, 0.05, -0.17);
+    const helmRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.555, 0.032, 8, 28)), silverMat);
     helmRim.rotation.x = Math.PI / 2;
-    helmRim.position.set(0, 0.26, -0.04);
-    helmRim.scale.set(1.08, 0.96, 1);
-    const plume = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.085, 0.26, 0.36)), skyBlueMat);
-    plume.position.set(0, 0.62, -0.06);
+    helmRim.position.set(0, 0.22, -0.05);
+    helmRim.scale.set(1.11, 1.02, 1);
+    const plume = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.27, 0.38)), skyBlueMat);
+    plume.position.set(0, 0.70, -0.06);
     knightGroup.add(helm, helmBack, helmRim, plume);
   } else {
     knightGroup.position.set(0, 0.35, -0.05);
@@ -1370,14 +1544,14 @@ export function buildCharacterRig(
   knightGroup.visible = false;
   headCenter.add(knightGroup);
 
-  // Wizard / Witch Tall Pointed Hat with Star
+  // Wizard / Witch Tall Pointed Hat with Star (sits cleanly ABOVE Gregorio's FULL afro)
   const wizardGroup = new THREE.Group();
-  wizardGroup.position.set(0, isGregorio ? 0.49 : 0.40, isGregorio ? -0.06 : -0.05);
-  const wBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.66 : 0.64, isGregorio ? 0.68 : 0.66, 0.04, 24)), purpleMat);
-  const wCone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(isGregorio ? 0.39 : 0.36, isGregorio ? 0.74 : 0.72, 18)), purpleMat);
+  wizardGroup.position.set(0, isGregorio ? 0.535 : 0.40, isGregorio ? -0.07 : -0.05);
+  const wBrim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(isGregorio ? 0.68 : 0.64, isGregorio ? 0.70 : 0.66, 0.04, 24)), purpleMat);
+  const wCone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(isGregorio ? 0.41 : 0.36, isGregorio ? 0.74 : 0.72, 18)), purpleMat);
   wCone.position.set(0, 0.37, -0.04);
   wCone.rotation.x = -0.14;
-  const wBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(isGregorio ? 0.38 : 0.35, 0.032, 8, 24)), yellowMat);
+  const wBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(isGregorio ? 0.40 : 0.35, 0.032, 8, 24)), yellowMat);
   wBand.rotation.x = Math.PI / 2;
   wBand.position.y = 0.04;
   const wStar = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.068, 0)), yellowMat);
@@ -1490,7 +1664,7 @@ export function buildCharacterRig(
   );
   const haloMesh = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.32, 0.028, 8, 28)), haloMat);
   haloMesh.rotation.x = Math.PI / 2;
-  haloMesh.position.set(0, isGregorio ? 0.94 : 0.85, isGregorio ? -0.06 : -0.02);
+  haloMesh.position.set(0, isGregorio ? 0.97 : 0.85, isGregorio ? -0.06 : -0.02);
   haloMesh.visible = false;
   headCenter.add(haloMesh);
 
@@ -1571,12 +1745,27 @@ export function buildCharacterRig(
     shadowMesh,
     materials: mats,
     skinMaterial: skinMat,
+    bodySkinMaterial: bodySkinMat,
+    ninjaClothMaterial: ninjaClothMat,
+    cuffMaterial: cuffMat,
     shirtMaterial: shirtMat,
     pantsMaterial: pantsMat,
     shoeMaterial: shoeMat,
+    baseSkinColor: skinColor,
+    baseCuffColor: cuffColor,
     baseShirtColor: shirtColor,
     basePantsColor: pantsColor,
     baseShoeColor: shoeColor,
+    headMesh: head,
+    waistButtonMesh: waistButton,
+    shoeDetailMeshes,
+    earsGroup,
+    nonEyeFaceGroup,
+    glassesGroup,
+    necklaceGroup,
+    bangsGroup,
+    ninjaBodyGroup,
+    ninjaLimbWraps,
     crownGroup,
     crownMat,
     crownGemMat,
@@ -1631,10 +1820,10 @@ export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): voi
   }
 
   const isChicken = meta.accessory === 'chicken';
-  const isKnightHelm = meta.accessory === 'knight_helm' && !isFemale;
+  const isNinja = meta.accessory === 'ninja_band';
   const isAstro = meta.accessory === 'astro_helm';
 
-  // Reset hair visibility & scale first, then hide/tuck cleanly per headgear so ZERO hair clips!
+  // Reset hair & facial visibility first (Gregorio keeps FULL lush afro under every open hat & knight helmet!)
   rig.hairCrownGroup.visible = true;
   rig.hairCrownGroup.scale.set(1, 1, 1);
   rig.hairCrownGroup.position.set(0, 0, 0);
@@ -1642,39 +1831,42 @@ export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): voi
     rig.hairBack.visible = true;
     rig.hairBack.scale.set(1, 1, 1);
   }
+  if (rig.bangsGroup) rig.bangsGroup.visible = true;
+  rig.earsGroup.visible = true;
+  rig.nonEyeFaceGroup.visible = true;
+  if (rig.glassesGroup) rig.glassesGroup.visible = true;
+  if (rig.necklaceGroup) rig.necklaceGroup.visible = true;
+  rig.waistButtonMesh.visible = true;
+  for (const d of rig.shoeDetailMeshes) d.visible = true;
+  rig.headMesh.material = rig.skinMaterial;
+  rig.bodySkinMaterial.color.setHex(rig.baseSkinColor);
+  rig.bodySkinMaterial.roughness = 0.68;
+  rig.cuffMaterial.color.setHex(rig.baseCuffColor);
 
-  if (isChicken || isKnightHelm) {
-    // Full-coverage plush chicken hood & knight helmet: hide crown hair so nothing ever pokes out!
+  rig.ninjaBodyGroup.visible = isNinja;
+  for (const w of rig.ninjaLimbWraps) w.visible = isNinja;
+
+  if (isNinja) {
+    // Full-body obsidian shinobi suit: ONLY the blinking eyes remain visible!
     rig.hairCrownGroup.visible = false;
-    if (isChicken && rig.hairBack) {
-      rig.hairBack.visible = false;
-    }
-  } else if (!isFemale && meta.accessory === 'crown') {
-    // Settle top afro dome slightly so golden crowns sit cleanly above hair
-    rig.hairCrownGroup.scale.set(0.98, 0.89, 0.98);
-    rig.hairCrownGroup.position.set(0, -0.005, 0);
-  } else if (!isFemale && meta.accessory === 'cap') {
-    // Tuck afro neatly under the fitted baseball cap dome
-    rig.hairCrownGroup.scale.set(0.92, 0.78, 0.92);
-    rig.hairCrownGroup.position.set(0, -0.02, 0);
-  } else if (
-    !isFemale &&
-    (meta.accessory === 'explorer_hat' ||
-      meta.accessory === 'pirate_hat' ||
-      meta.accessory === 'forest_hat' ||
-      meta.accessory === 'wizard_hat')
-  ) {
-    // Gently tuck crown puffs slightly lower so zero curls pierce hat brims or cones
-    rig.hairCrownGroup.scale.set(0.94, 0.80, 0.94);
-    rig.hairCrownGroup.position.set(0, -0.015, 0);
-  } else if (
-    !isFemale &&
-    (meta.accessory === 'ninja_band' ||
-      meta.accessory === 'hero_mask' ||
-      meta.accessory === 'sun_hat')
-  ) {
-    // Slight afro tuck so headbands sit flush and crisp around the whole head
-    rig.hairCrownGroup.scale.set(0.93, 0.93, 0.93);
+    if (rig.hairBack) rig.hairBack.visible = false;
+    if (rig.bangsGroup) rig.bangsGroup.visible = false;
+    rig.earsGroup.visible = false;
+    rig.nonEyeFaceGroup.visible = false;
+    if (rig.glassesGroup) rig.glassesGroup.visible = false;
+    if (rig.necklaceGroup) rig.necklaceGroup.visible = false;
+    rig.waistButtonMesh.visible = false;
+    for (const d of rig.shoeDetailMeshes) d.visible = false;
+
+    rig.headMesh.material = rig.ninjaClothMaterial;
+    rig.bodySkinMaterial.color.setHex(0x161922);
+    rig.bodySkinMaterial.roughness = 0.86;
+    rig.cuffMaterial.color.setHex(0x161922);
+  } else if (isChicken) {
+    // Full-coverage plush chicken hood: hide hair so zero dark strands poke through white plumage
+    rig.hairCrownGroup.visible = false;
+    if (rig.hairBack) rig.hairBack.visible = false;
+    if (rig.bangsGroup) rig.bangsGroup.visible = false;
   } else if (isFemale && isAstro && rig.hairBack) {
     // Gently gather Gisselle's flowing locks inside the clear glass astronaut bubble
     rig.hairBack.scale.set(0.68, 0.65, 0.62);
@@ -1683,38 +1875,44 @@ export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): voi
   rig.chickenBodyGroup.visible = isChicken;
   rig.astroPack.visible = isAstro;
   rig.fairyWings.visible = isFemale && Boolean(meta.hasFairyWings);
-  rig.capePivot.visible = Boolean(meta.hasCape);
+  rig.capePivot.visible = Boolean(meta.hasCape) && !isNinja;
   if (meta.hasCape && meta.capeColor !== undefined) {
     rig.capeMat.color.setHex(meta.capeColor);
   }
   rig.haloMesh.visible = Boolean(meta.hasHalo);
 
-  // Feminine flared skirt/dress for Gisselle!
-  const showSkirt = isFemale && Boolean(meta.hasSkirtForFemale) && !isChicken;
+  // Feminine flared skirt/dress for Gisselle (full pants suit for ninja & chicken)
+  const showSkirt = isFemale && Boolean(meta.hasSkirtForFemale) && !isChicken && !isNinja;
   rig.skirtMesh.visible = showSkirt;
   if (showSkirt && meta.femaleDressColor !== undefined) {
     rig.skirtMat.color.setHex(meta.femaleDressColor);
   }
 
   // Color shirt, pants & shoes per theme + gender
-  if (isFemale && meta.femaleDressColor !== undefined) {
-    rig.shirtMaterial.color.setHex(meta.femaleDressColor);
-  } else if (meta.shirtColor !== undefined) {
-    rig.shirtMaterial.color.setHex(meta.shirtColor);
+  if (isNinja) {
+    rig.shirtMaterial.color.setHex(0x161922);
+    rig.pantsMaterial.color.setHex(0x12151d);
+    rig.shoeMaterial.color.setHex(0x0f1218);
   } else {
-    rig.shirtMaterial.color.setHex(rig.baseShirtColor);
-  }
+    if (isFemale && meta.femaleDressColor !== undefined) {
+      rig.shirtMaterial.color.setHex(meta.femaleDressColor);
+    } else if (meta.shirtColor !== undefined) {
+      rig.shirtMaterial.color.setHex(meta.shirtColor);
+    } else {
+      rig.shirtMaterial.color.setHex(rig.baseShirtColor);
+    }
 
-  if (meta.pantsColor !== undefined) {
-    rig.pantsMaterial.color.setHex(meta.pantsColor);
-  } else {
-    rig.pantsMaterial.color.setHex(rig.basePantsColor);
-  }
+    if (meta.pantsColor !== undefined) {
+      rig.pantsMaterial.color.setHex(meta.pantsColor);
+    } else {
+      rig.pantsMaterial.color.setHex(rig.basePantsColor);
+    }
 
-  if (meta.shoeColor !== undefined) {
-    rig.shoeMaterial.color.setHex(meta.shoeColor);
-  } else {
-    rig.shoeMaterial.color.setHex(rig.baseShoeColor);
+    if (meta.shoeColor !== undefined) {
+      rig.shoeMaterial.color.setHex(meta.shoeColor);
+    } else {
+      rig.shoeMaterial.color.setHex(rig.baseShoeColor);
+    }
   }
 }
 
@@ -1739,7 +1937,7 @@ export function updateCharacterAuras(
     rig.fairyWings.scale.set(s, 1, 1);
   }
   if (rig.haloMesh.visible) {
-    rig.haloMesh.position.y = (rig.id === 'gregorio' ? 0.94 : 0.85) + Math.sin(worldTime * 3.4) * 0.035;
+    rig.haloMesh.position.y = (rig.id === 'gregorio' ? 0.97 : 0.85) + Math.sin(worldTime * 3.4) * 0.035;
     rig.haloMesh.rotation.z += 0.015;
   }
   rig.shieldAura.visible = shield;
