@@ -164,6 +164,71 @@ function sampleHeadSurface(targetX: number, targetY: number, zOffset = 0): HeadS
   return { point, yaw, pitch };
 }
 
+/**
+ * Builds a smooth curved rounded-rectangle surface patch conforming to the sculpted chibi head.
+ * Used for the ninja hood's uncovered skin-tone eye-slit strip.
+ */
+function createHeadContourPatchGeometry(
+  halfW: number,
+  yBottom: number,
+  yTop: number,
+  cornerR: number,
+  zOffset: number,
+  segX = 24,
+  segY = 12
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const yCenter = (yBottom + yTop) * 0.5;
+  const halfH = (yTop - yBottom) * 0.5;
+  const cr = Math.min(cornerR, halfW * 0.5, halfH * 0.9);
+  const innerW = halfW - cr;
+  const innerH = halfH - cr;
+
+  for (let iy = 0; iy <= segY; iy++) {
+    const v = iy / segY;
+    const rawY = -halfH + v * (halfH * 2);
+    for (let ix = 0; ix <= segX; ix++) {
+      const u = ix / segX;
+      const rawX = -halfW + u * (halfW * 2);
+
+      // Clamp corners smoothly onto rounded-rectangle perimeter
+      let x = rawX;
+      let y = rawY;
+      const absX = Math.abs(x);
+      const absY = Math.abs(y);
+      if (absX > innerW && absY > innerH) {
+        const dx = absX - innerW;
+        const dy = absY - innerH;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > cr) {
+          x = Math.sign(x) * (innerW + (dx / d) * cr);
+          y = Math.sign(y) * (innerH + (dy / d) * cr);
+        }
+      }
+
+      const pt = sampleHeadSurface(x, yCenter + y, zOffset).point;
+      positions.push(pt.x, pt.y, pt.z);
+    }
+  }
+
+  for (let iy = 0; iy < segY; iy++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = iy * (segX + 1) + ix;
+      const b = a + 1;
+      const c = a + (segX + 1) + 1;
+      const d = a + (segX + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function createHeartShape(scale = 0.055): THREE.Shape {
   const s = new THREE.Shape();
   s.moveTo(0, -scale * 0.9);
@@ -307,7 +372,7 @@ export function buildCharacterRig(
     new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.68, metalness: 0.0 })
   );
   const ninjaClothMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.86, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ color: 0x0e1014, roughness: 0.86, metalness: 0.04 })
   );
   const innerEarMat = trackMat(
     new THREE.MeshStandardMaterial({ color: innerEarColor, roughness: 0.78, metalness: 0.0 })
@@ -354,10 +419,14 @@ export function buildCharacterRig(
   const shoeDetailMeshes: THREE.Object3D[] = [];
   const ninjaLimbWraps: THREE.Object3D[] = [];
   const ninjaCrimsonMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xd92b3a, roughness: 0.56, metalness: 0.05 })
+    new THREE.MeshStandardMaterial({
+      color: isGregorio ? 0xe11d2f : 0x9333ea,
+      roughness: 0.54,
+      metalness: 0.06,
+    })
   );
   const ninjaTrimMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.78, metalness: 0.06 })
+    new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.78, metalness: 0.06 })
   );
 
   // --- LEGS & SHOES (pivot at hip y = 0.34, feet flush at y = 0) ---
@@ -1395,20 +1464,46 @@ export function buildCharacterRig(
   plateTrim.position.set(0, 0.185, 0.352);
   ninjaGroup.add(plateTrim);
 
-  // Crisp stitched hood eye-slit framing bands (above & below eyes — keeps ONLY eyes peeking out!)
-  for (const slitY of [0.105, -0.108] as const) {
-    const pL = sampleHeadSurface(-0.275, slitY, 0.008).point;
-    const pCL = sampleHeadSurface(-0.11, slitY, 0.012).point;
-    const pC = sampleHeadSurface(0, slitY, 0.014).point;
-    const pCR = sampleHeadSurface(0.11, slitY, 0.012).point;
-    const pR = sampleHeadSurface(0.275, slitY, 0.008).point;
-    const seamCurve = new THREE.CatmullRomCurve3([pL, pCL, pC, pCR, pR]);
-    const seam = new THREE.Mesh(
-      trackGeo(new THREE.TubeGeometry(seamCurve, 18, 0.016, 8, false)),
-      ninjaTrimMat
-    );
-    ninjaGroup.add(seam);
-  }
+  // Uncovered skin-tone eye-slit band framing the eyes inside the ninja hood
+  const slitHalfW = 0.305;
+  const slitBottom = -0.112;
+  const slitTop = 0.106;
+  const slitCornerR = 0.042;
+  const faceBand = new THREE.Mesh(
+    trackGeo(createHeadContourPatchGeometry(slitHalfW, slitBottom, slitTop, slitCornerR, 0.004)),
+    skinMat
+  );
+  faceBand.castShadow = false;
+  faceBand.receiveShadow = false;
+  ninjaGroup.add(faceBand);
+
+  // Seamless closed stitched cloth border framing all 4 sides of the uncovered skin strip
+  const slitPerimeter: THREE.Vector3[] = [];
+  const yMid = (slitBottom + slitTop) * 0.5;
+  const halfH = (slitTop - slitBottom) * 0.5;
+  const pushArc = (cx: number, cy: number, a0: number, a1: number, steps: number) => {
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + (i / steps) * (a1 - a0);
+      const px = cx + Math.cos(a) * slitCornerR;
+      const py = cy + Math.sin(a) * slitCornerR;
+      slitPerimeter.push(sampleHeadSurface(px, yMid + py, 0.009).point);
+    }
+  };
+  const iW = slitHalfW - slitCornerR;
+  const iH = halfH - slitCornerR;
+  pushArc(iW, iH, 0, Math.PI * 0.5, 4);
+  slitPerimeter.push(sampleHeadSurface(0, yMid + halfH, 0.011).point);
+  pushArc(-iW, iH, Math.PI * 0.5, Math.PI, 4);
+  pushArc(-iW, -iH, Math.PI, Math.PI * 1.5, 4);
+  slitPerimeter.push(sampleHeadSurface(0, yMid - halfH, 0.011).point);
+  pushArc(iW, -iH, Math.PI * 1.5, Math.PI * 2, 4);
+
+  const slitCurve = new THREE.CatmullRomCurve3(slitPerimeter, true);
+  const slitFrame = new THREE.Mesh(
+    trackGeo(new THREE.TubeGeometry(slitCurve, 56, 0.015, 8, true)),
+    ninjaTrimMat
+  );
+  ninjaGroup.add(slitFrame);
 
   // Subtle hood ridge seam over crown so silhouette reads unmistakably as tailored ninja cloth
   const hoodCrest = new THREE.Mesh(
@@ -1847,21 +1942,21 @@ export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): voi
   for (const w of rig.ninjaLimbWraps) w.visible = isNinja;
 
   if (isNinja) {
-    // Full-body obsidian shinobi suit: ONLY the blinking eyes remain visible!
+    // Full-body black ninja suit: uncovered skin strip frames eyes (+ Gregorio's glasses stay visible!)
     rig.hairCrownGroup.visible = false;
     if (rig.hairBack) rig.hairBack.visible = false;
     if (rig.bangsGroup) rig.bangsGroup.visible = false;
     rig.earsGroup.visible = false;
     rig.nonEyeFaceGroup.visible = false;
-    if (rig.glassesGroup) rig.glassesGroup.visible = false;
+    if (rig.glassesGroup) rig.glassesGroup.visible = true;
     if (rig.necklaceGroup) rig.necklaceGroup.visible = false;
     rig.waistButtonMesh.visible = false;
     for (const d of rig.shoeDetailMeshes) d.visible = false;
 
     rig.headMesh.material = rig.ninjaClothMaterial;
-    rig.bodySkinMaterial.color.setHex(0x161922);
+    rig.bodySkinMaterial.color.setHex(0x0e1014);
     rig.bodySkinMaterial.roughness = 0.86;
-    rig.cuffMaterial.color.setHex(0x161922);
+    rig.cuffMaterial.color.setHex(0x0e1014);
   } else if (isChicken) {
     // Full-coverage plush chicken hood: hide hair so zero dark strands poke through white plumage
     rig.hairCrownGroup.visible = false;
@@ -1890,9 +1985,9 @@ export function applyCharacterOutfit(rig: CharacterRig, outfitId: OutfitId): voi
 
   // Color shirt, pants & shoes per theme + gender
   if (isNinja) {
-    rig.shirtMaterial.color.setHex(0x161922);
-    rig.pantsMaterial.color.setHex(0x12151d);
-    rig.shoeMaterial.color.setHex(0x0f1218);
+    rig.shirtMaterial.color.setHex(0x0e1014);
+    rig.pantsMaterial.color.setHex(0x0b0c10);
+    rig.shoeMaterial.color.setHex(0x0b0c10);
   } else {
     if (isFemale && meta.femaleDressColor !== undefined) {
       rig.shirtMaterial.color.setHex(meta.femaleDressColor);
