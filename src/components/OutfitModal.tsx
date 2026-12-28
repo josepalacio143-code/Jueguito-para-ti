@@ -3,9 +3,14 @@ import {
   Anchor,
   Bird,
   Check,
+  ChefHat,
+  Cog,
   Compass,
   Crown,
+  Gift,
+  Landmark,
   Lock,
+  Pyramid,
   Rocket,
   Shield,
   Sparkles,
@@ -59,6 +64,18 @@ function renderAccessoryIcon(accessory: OutfitAccessory, lightInk: boolean) {
       return <Swords className={cls} />;
     case 'cap':
       return <Trophy className={cls} />;
+    case 'christmas':
+      return <Gift className={cls} />;
+    case 'western':
+      return <Star className="h-6 w-6 fill-[#fde047] text-[#78350f]" />;
+    case 'egyptian':
+      return <Pyramid className="h-6 w-6 text-[#1e3a8a]" />;
+    case 'roman':
+      return <Landmark className={cls} />;
+    case 'chef':
+      return <ChefHat className="h-6 w-6 text-[#e11d48]" />;
+    case 'steampunk':
+      return <Cog className={cls} />;
     default:
       return <Star className={cls} />;
   }
@@ -94,7 +111,7 @@ export function OutfitModal({
                 <span className="font-display font-bold tabular-nums text-[#1f3557]">
                   {totalStars}/51
                 </span>
-                <span>· {unlockedCount}/15 desbloqueados</span>
+                <span>· {unlockedCount}/{OUTFITS.length} desbloqueados</span>
               </p>
             </div>
           </div>
@@ -161,7 +178,7 @@ export function OutfitModal({
           })}
         </div>
 
-        {/* 15-Outfit Scrollable Grid */}
+        {/* 21-Outfit Scrollable Grid */}
         <div className="mt-3 grid max-h-[52vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
           {OUTFITS.map((outfit) => {
             const unlocked = totalStars >= outfit.starsRequired;
@@ -172,7 +189,9 @@ export function OutfitModal({
               outfit.id === 'chicken_suit' ||
               outfit.id === 'astronaut' ||
               outfit.id === 'gold_crown' ||
-              outfit.id === 'knight';
+              outfit.id === 'knight' ||
+              outfit.id === 'chef' ||
+              outfit.id === 'egyptian';
 
             return (
               <button

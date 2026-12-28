@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Music, Volume2, VolumeX, Play, Star, Crown, Swords, Map as MapIcon } from 'lucide-react';
-import { CHARACTERS, type CharacterId, type OutfitId } from '../game/types';
+import { Music, Volume2, VolumeX, Play, Star, Crown, Swords, Map as MapIcon, Palette } from 'lucide-react';
+import { CHARACTERS, ENVIRONMENT_THEMES, type CharacterId, type EnvironmentThemeId, type OutfitId } from '../game/types';
 import { LEVELS } from '../game/levels';
 import { OutfitModal } from './OutfitModal';
 import { LevelSelectModal } from './LevelSelectModal';
+import { EnvironmentModal } from './EnvironmentModal';
 
 interface TitleScreenProps {
   activeCharacter: CharacterId;
@@ -12,12 +13,14 @@ interface TitleScreenProps {
   totalStars: number;
   selectedOutfitGregorio: OutfitId;
   selectedOutfitGisselle: OutfitId;
+  environmentTheme: EnvironmentThemeId;
   bestBossRushTime: number | null;
   muted: boolean;
   musicMuted: boolean;
   onSelectCharacter: (id: CharacterId) => void;
   onSelectLevel: (index: number) => void;
   onSelectOutfit: (id: OutfitId, targetChar: CharacterId) => void;
+  onSelectEnvironment: (theme: EnvironmentThemeId) => void;
   onStart: () => void;
   onStartBossRush: () => void;
   onToggleMute: () => void;
@@ -37,12 +40,14 @@ export function TitleScreen({
   totalStars,
   selectedOutfitGregorio,
   selectedOutfitGisselle,
+  environmentTheme,
   bestBossRushTime,
   muted,
   musicMuted,
   onSelectCharacter,
   onSelectLevel,
   onSelectOutfit,
+  onSelectEnvironment,
   onStart,
   onStartBossRush,
   onToggleMute,
@@ -50,13 +55,32 @@ export function TitleScreen({
 }: TitleScreenProps) {
   const [showOutfits, setShowOutfits] = useState(false);
   const [showLevels, setShowLevels] = useState(false);
+  const [showThemes, setShowThemes] = useState(false);
   const currentLevel = LEVELS[levelIndex] ?? LEVELS[0];
   const currentLevelStars = bestStars[levelIndex] ?? 0;
+  const activeThemeMeta =
+    ENVIRONMENT_THEMES.find((t) => t.id === environmentTheme) ?? ENVIRONMENT_THEMES[0];
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
-      {/* Top Row: Bespoke SVG Title Lockup + Sound Button */}
+      {/* Top Row: Bespoke SVG Title Lockup + Theme & Sound Controls */}
       <div className="relative flex w-full items-start justify-center pt-11 sm:pt-0">
+        <div className="pointer-events-auto absolute top-0 left-0 flex items-center">
+          <button
+            type="button"
+            onClick={() => setShowThemes(true)}
+            title={`Ambiente: ${activeThemeMeta.name} (toca para cambiar)`}
+            aria-label="Elegir tema del ambiente"
+            className="flex h-10 items-center gap-1.5 rounded-full border-2 border-[#1f3557]/25 bg-[#fffaf0]/95 px-3 text-xs font-bold text-[#1f3557] shadow-md transition-transform hover:scale-105 active:scale-95 sm:h-11 sm:px-3.5"
+          >
+            <Palette className="h-4 w-4 shrink-0 text-[#4f8fcb]" />
+            <span className="hidden sm:inline">{activeThemeMeta.name}</span>
+            <span
+              className="h-3 w-3 shrink-0 rounded-full border border-[#1f3557]/30"
+              style={{ backgroundColor: activeThemeMeta.swatch }}
+            />
+          </button>
+        </div>
         <div className="flex flex-col items-center text-center drop-shadow-[0_4px_14px_rgba(24,52,92,0.34)]">
           <svg
             viewBox="0 0 640 124"
@@ -320,6 +344,14 @@ export function TitleScreen({
           selectedOutfitGisselle={selectedOutfitGisselle}
           onSelect={onSelectOutfit}
           onClose={() => setShowOutfits(false)}
+        />
+      )}
+
+      {showThemes && (
+        <EnvironmentModal
+          currentTheme={environmentTheme}
+          onSelect={onSelectEnvironment}
+          onClose={() => setShowThemes(false)}
         />
       )}
     </div>

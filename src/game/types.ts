@@ -239,15 +239,21 @@ export type OutfitId =
   | 'explorer'
   | 'beach'
   | 'chicken_suit'
+  | 'christmas'
   | 'gold_crown'
   | 'sky_hero'
+  | 'western'
   | 'pirate'
   | 'garden'
+  | 'egyptian'
   | 'ninja'
   | 'knight'
+  | 'roman'
   | 'wizard'
+  | 'chef'
   | 'royal_crown'
   | 'astronaut'
+  | 'steampunk'
   | 'supreme_crown';
 
 export type OutfitAccessory =
@@ -256,14 +262,20 @@ export type OutfitAccessory =
   | 'explorer_hat'
   | 'sun_hat'
   | 'chicken'
+  | 'christmas'
   | 'crown'
   | 'hero_mask'
+  | 'western'
   | 'pirate_hat'
   | 'forest_hat'
+  | 'egyptian'
   | 'ninja_band'
   | 'knight_helm'
+  | 'roman'
   | 'wizard_hat'
-  | 'astro_helm';
+  | 'chef'
+  | 'astro_helm'
+  | 'steampunk';
 
 export interface OutfitMeta {
   id: OutfitId;
@@ -468,8 +480,8 @@ export const OUTFITS: OutfitMeta[] = [
     theme: 'Medieval',
     maleName: 'Caballero Real',
     femaleName: 'Valquiria',
-    maleDesc: 'Yelmo plateado con pluma y capa azul.',
-    femaleDesc: 'Tiara plateada alada y armadura.',
+    maleDesc: 'Armadura completa, yelmo, escudo y espada.',
+    femaleDesc: 'Armadura valquiria alada, escudo y lanza.',
     starsRequired: 25,
     swatch: '#94a3b8',
     accent: '#38bdf8',
@@ -558,9 +570,253 @@ export const OUTFITS: OutfitMeta[] = [
     crownColor: 0xfff0a8,
     crownGemColor: 0x34f0c5,
   },
+
+  // --- 6 NUEVOS TRAJES TEMÁTICOS ---
+  {
+    id: 'christmas',
+    theme: 'Navidad',
+    maleName: 'Papá Noel Real',
+    femaleName: 'Princesa Invernal',
+    maleDesc: 'Abrigo de terciopelo, gorro con acebo, botas con piel y saco de regalos.',
+    femaleDesc: 'Vestido festivo, capa de piel, cuernitos dorados, bufanda y bastón dulce.',
+    starsRequired: 0,
+    swatch: '#b91c1c',
+    accent: '#f8fafc',
+    accessory: 'christmas',
+    shirtColor: 0x991b1b,
+    pantsColor: 0x7f1d1d,
+    femaleDressColor: 0xbe123c,
+    hasSkirtForFemale: true,
+    shoeColor: 0x1c1917,
+  },
+  {
+    id: 'western',
+    theme: 'Viejo Oeste',
+    maleName: 'Sheriff Dorado',
+    femaleName: 'Vaquera Estelar',
+    maleDesc: 'Sombrero Stetson, placa de sheriff, paliacate, lazo y espuelas.',
+    femaleDesc: 'Sombrero blanco, pañuelo coral, falda bordada, lazo y espuelas.',
+    starsRequired: 8,
+    swatch: '#a16207',
+    accent: '#fde047',
+    accessory: 'western',
+    shirtColor: 0x92400e,
+    pantsColor: 0x334155,
+    femaleDressColor: 0xb45309,
+    hasSkirtForFemale: true,
+    shoeColor: 0x451a03,
+  },
+  {
+    id: 'egyptian',
+    theme: 'Egipto',
+    maleName: 'Faraón Dorado',
+    femaleName: 'Reina del Nilo',
+    maleDesc: 'Nemes real con cobra, collar Usekh, faldellín y báculo Ankh.',
+    femaleDesc: 'Diadema alada de Isis, collar turquesa, vestido real y cetro de loto.',
+    starsRequired: 18,
+    swatch: '#eab308',
+    accent: '#1d4ed8',
+    accessory: 'egyptian',
+    shirtColor: 0xfaf6ee,
+    pantsColor: 0xf3ead8,
+    femaleDressColor: 0xfdfaf3,
+    hasSkirtForFemale: true,
+    shoeColor: 0xd97706,
+  },
+  {
+    id: 'roman',
+    theme: 'Imperio Romano',
+    maleName: 'Centurión',
+    femaleName: 'Emperatriz',
+    maleDesc: 'Yelmo con cresta roja, coraza de bronce, escudo Scutum y espada Gladius.',
+    femaleDesc: 'Corona de laurel dorada, toga púrpura, escudo imperial y águila Aquila.',
+    starsRequired: 27,
+    swatch: '#b91c1c',
+    accent: '#eab308',
+    accessory: 'roman',
+    shirtColor: 0xd99b2e,
+    pantsColor: 0x991b1b,
+    femaleDressColor: 0xfaf6ef,
+    hasSkirtForFemale: true,
+    hasCape: true,
+    capeColor: 0xb91c1c,
+    shoeColor: 0x6b3f1e,
+  },
+  {
+    id: 'chef',
+    theme: 'Pastelería',
+    maleName: 'Chef Gourmet',
+    femaleName: 'Maestra Pastelera',
+    maleDesc: 'Gorro toque alto, chaqueta cruzada, delantal, baguette y batidor.',
+    femaleDesc: 'Boina pastelera con cereza, lazo rosa, delantal con olanes y batidor.',
+    starsRequired: 33,
+    swatch: '#f8fafc',
+    accent: '#e11d48',
+    accessory: 'chef',
+    shirtColor: 0xffffff,
+    pantsColor: 0x1f2937,
+    femaleDressColor: 0xfce7f3,
+    hasSkirtForFemale: true,
+    shoeColor: 0x1f2937,
+  },
+  {
+    id: 'steampunk',
+    theme: 'Steampunk',
+    maleName: 'Inventor de Vapor',
+    femaleName: 'Mecánica de Vapor',
+    maleDesc: 'Chistera con gafas de cobre, chaleco, manómetro y mochila de chimeneas.',
+    femaleDesc: 'Bombín victoriano con pluma, gafas, reloj de bolsillo y alas de engranes.',
+    starsRequired: 45,
+    swatch: '#7c2d12',
+    accent: '#f59e0b',
+    accessory: 'steampunk',
+    shirtColor: 0x6d2822,
+    pantsColor: 0x3b2618,
+    femaleDressColor: 0x831843,
+    hasSkirtForFemale: true,
+    shoeColor: 0x3b2314,
+  },
 ];
 
 export const BOSS_LEVEL_INDICES: number[] = [2, 4, 6, 8, 10, 12, 14, 16];
+
+export type EnvironmentThemeId =
+  | 'default'
+  | 'lava'
+  | 'christmas'
+  | 'halloween'
+  | 'roman'
+  | 'egypt';
+
+export interface EnvironmentThemeMeta {
+  id: EnvironmentThemeId;
+  name: string;
+  desc: string;
+  swatch: string;
+  accent: string;
+  skyTop: string;
+  skyMid: string;
+  skyHorizon: string;
+  fogColor: string;
+  fogDensity: number;
+  hemiSky: number;
+  hemiGround: number;
+  hemiIntensity: number;
+  sunColor: number;
+  sunIntensity: number;
+  particleKind: 'none' | 'embers' | 'snow' | 'spooky' | 'sparkles' | 'sand';
+}
+
+export const ENVIRONMENT_THEMES: EnvironmentThemeMeta[] = [
+  {
+    id: 'default',
+    name: 'Por defecto',
+    desc: 'Cada mundo conserva su estilo original de siempre.',
+    swatch: '#5eb84f',
+    accent: '#4f8fcb',
+    skyTop: '',
+    skyMid: '',
+    skyHorizon: '',
+    fogColor: '',
+    fogDensity: 0,
+    hemiSky: 0xa3d8ff,
+    hemiGround: 0x5c8b54,
+    hemiIntensity: 1.0,
+    sunColor: 0xfff3d6,
+    sunIntensity: 1.85,
+    particleKind: 'none',
+  },
+  {
+    id: 'lava',
+    name: 'Volcán de Lava',
+    desc: 'Roca volcánica oscura, grietas de magma y brasas brillantes.',
+    swatch: '#dc2626',
+    accent: '#fbbf24',
+    skyTop: '#240b0e',
+    skyMid: '#7c1d12',
+    skyHorizon: '#ea580c',
+    fogColor: '#5c180f',
+    fogDensity: 0.0085,
+    hemiSky: 0xff8a5b,
+    hemiGround: 0x3b120e,
+    hemiIntensity: 0.92,
+    sunColor: 0xffb36b,
+    sunIntensity: 1.9,
+    particleKind: 'embers',
+  },
+  {
+    id: 'christmas',
+    name: 'Navidad',
+    desc: 'Paisaje nevado, nieve cayendo, pinos escarchados y luces festivas.',
+    swatch: '#e0f2fe',
+    accent: '#dc2626',
+    skyTop: '#163561',
+    skyMid: '#3b6ea5',
+    skyHorizon: '#dbeafe',
+    fogColor: '#cfe3f8',
+    fogDensity: 0.007,
+    hemiSky: 0xe6f2ff,
+    hemiGround: 0x8eaac4,
+    hemiIntensity: 1.12,
+    sunColor: 0xfff6e5,
+    sunIntensity: 1.72,
+    particleKind: 'snow',
+  },
+  {
+    id: 'halloween',
+    name: 'Halloween',
+    desc: 'Cielo morado místico, niebla otoñal y calabazas luminosas.',
+    swatch: '#6b21a8',
+    accent: '#f97316',
+    skyTop: '#180c2e',
+    skyMid: '#3b1d5e',
+    skyHorizon: '#9a3412',
+    fogColor: '#2d1845',
+    fogDensity: 0.0095,
+    hemiSky: 0xc084fc,
+    hemiGround: 0x451a03,
+    hemiIntensity: 0.95,
+    sunColor: 0xfdba74,
+    sunIntensity: 1.55,
+    particleKind: 'spooky',
+  },
+  {
+    id: 'roman',
+    name: 'Mármol Romano',
+    desc: 'Plataformas de mármol blanco veteado, oro y columnas clásicas.',
+    swatch: '#f5f0e6',
+    accent: '#d99b2e',
+    skyTop: '#2b6cb0',
+    skyMid: '#63b3ed',
+    skyHorizon: '#fff1d6',
+    fogColor: '#efe7d8',
+    fogDensity: 0.0052,
+    hemiSky: 0xcbe8ff,
+    hemiGround: 0xc9b491,
+    hemiIntensity: 1.08,
+    sunColor: 0xfff0cc,
+    sunIntensity: 1.95,
+    particleKind: 'sparkles',
+  },
+  {
+    id: 'egypt',
+    name: 'Pirámide Egipto',
+    desc: 'Arena dorada, bloques de arenisca, lapislázuli y pirámides al fondo.',
+    swatch: '#eab308',
+    accent: '#1d4ed8',
+    skyTop: '#b45309',
+    skyMid: '#f59e0b',
+    skyHorizon: '#fef3c7',
+    fogColor: '#f2d399',
+    fogDensity: 0.0068,
+    hemiSky: 0xffe8a3,
+    hemiGround: 0xb78439,
+    hemiIntensity: 1.08,
+    sunColor: 0xffe2a0,
+    sunIntensity: 2.05,
+    particleKind: 'sand',
+  },
+];
 
 export interface ActivePowerUps {
   shield: boolean;
@@ -637,6 +893,7 @@ export interface HudSnapshot {
   selectedOutfit: OutfitId;
   selectedOutfitGregorio: OutfitId;
   selectedOutfitGisselle: OutfitId;
+  environmentTheme: EnvironmentThemeId;
   powerUps: ActivePowerUps;
   bossRush: boolean;
   bossRushIndex: number;
@@ -661,6 +918,7 @@ export interface SavedProgress {
   selectedOutfitGisselle: OutfitId;
   bestBossRushTime: number | null;
   bossRushWins: number;
+  environmentTheme: EnvironmentThemeId;
   muted: boolean;
   musicMuted: boolean;
 }
@@ -676,6 +934,7 @@ export function loadSavedProgress(levelCount: number): SavedProgress {
     selectedOutfitGisselle: 'classic',
     bestBossRushTime: null,
     bossRushWins: 0,
+    environmentTheme: 'default',
     muted: false,
     musicMuted: false,
   };
@@ -686,6 +945,11 @@ export function loadSavedProgress(levelCount: number): SavedProgress {
     const validOutfits = new Set(OUTFITS.map((o) => o.id));
     const sanitizeOutfit = (val: unknown, dft: OutfitId): OutfitId =>
       typeof val === 'string' && validOutfits.has(val as OutfitId) ? (val as OutfitId) : dft;
+    const validThemes = new Set(ENVIRONMENT_THEMES.map((t) => t.id));
+    const environmentTheme: EnvironmentThemeId =
+      typeof parsed.environmentTheme === 'string' && validThemes.has(parsed.environmentTheme as EnvironmentThemeId)
+        ? (parsed.environmentTheme as EnvironmentThemeId)
+        : 'default';
     const baseOutfit = sanitizeOutfit(parsed.selectedOutfit, 'classic');
     const selectedOutfitGregorio = sanitizeOutfit(parsed.selectedOutfitGregorio, baseOutfit);
     const selectedOutfitGisselle = sanitizeOutfit(parsed.selectedOutfitGisselle, baseOutfit);
@@ -714,6 +978,7 @@ export function loadSavedProgress(levelCount: number): SavedProgress {
       selectedOutfitGisselle,
       bestBossRushTime,
       bossRushWins,
+      environmentTheme,
       muted: Boolean(parsed.muted),
       musicMuted: Boolean(parsed.musicMuted),
     };

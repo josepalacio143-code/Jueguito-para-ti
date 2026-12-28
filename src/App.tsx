@@ -31,6 +31,7 @@ const INITIAL_HUD: HudSnapshot = {
   selectedOutfit: 'classic',
   selectedOutfitGregorio: 'classic',
   selectedOutfitGisselle: 'classic',
+  environmentTheme: 'default',
   powerUps: { shield: false, magnetTimer: 0, tripleJumpTimer: 0 },
   bossRush: false,
   bossRushIndex: 0,
@@ -83,12 +84,14 @@ export default function App() {
           totalStars={hud.totalStars}
           selectedOutfitGregorio={hud.selectedOutfitGregorio}
           selectedOutfitGisselle={hud.selectedOutfitGisselle}
+          environmentTheme={hud.environmentTheme}
           bestBossRushTime={hud.bestBossRushTime}
           muted={hud.muted}
           musicMuted={hud.musicMuted}
           onSelectCharacter={handleSelectCharacter}
           onSelectLevel={handleSelectLevel}
           onSelectOutfit={(id, targetChar) => engineRef.current?.selectOutfit(id, targetChar)}
+          onSelectEnvironment={(theme) => engineRef.current?.selectEnvironmentTheme(theme)}
           onStart={() => engineRef.current?.startGame()}
           onStartBossRush={() => engineRef.current?.startBossRush()}
           onToggleMute={() => engineRef.current?.toggleMute()}
@@ -115,6 +118,7 @@ export default function App() {
         onRestart={() => engineRef.current?.restartLevel()}
         onNextLevel={() => engineRef.current?.nextLevel()}
         onTitle={() => engineRef.current?.returnToTitle()}
+        onSelectEnvironment={(theme) => engineRef.current?.selectEnvironmentTheme(theme)}
         onToggleMute={() => engineRef.current?.toggleMute()}
         onToggleMusicMute={() => engineRef.current?.toggleMusicMute()}
       />

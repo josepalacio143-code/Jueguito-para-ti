@@ -1,5 +1,7 @@
-import { Home, Play, RotateCcw, Star, ArrowRight, Trophy, Music, Volume2, VolumeX } from 'lucide-react';
-import { CHARACTERS, type HudSnapshot } from '../game/types';
+import { useState } from 'react';
+import { Home, Play, RotateCcw, Star, ArrowRight, Trophy, Music, Volume2, VolumeX, Palette } from 'lucide-react';
+import { CHARACTERS, ENVIRONMENT_THEMES, type EnvironmentThemeId, type HudSnapshot } from '../game/types';
+import { EnvironmentModal } from './EnvironmentModal';
 
 interface OverlayModalProps {
   hud: HudSnapshot;
@@ -7,6 +9,7 @@ interface OverlayModalProps {
   onRestart: () => void;
   onNextLevel: () => void;
   onTitle: () => void;
+  onSelectEnvironment: (theme: EnvironmentThemeId) => void;
   onToggleMute: () => void;
   onToggleMusicMute: () => void;
 }
@@ -23,12 +26,18 @@ export function OverlayModal({
   onRestart,
   onNextLevel,
   onTitle,
+  onSelectEnvironment,
   onToggleMute,
   onToggleMusicMute,
 }: OverlayModalProps) {
+  const [showThemes, setShowThemes] = useState(false);
+
   if (hud.mode !== 'paused' && hud.mode !== 'victory' && hud.mode !== 'gameover') {
     return null;
   }
+
+  const activeThemeMeta =
+    ENVIRONMENT_THEMES.find((t) => t.id === hud.environmentTheme) ?? ENVIRONMENT_THEMES[0];
 
   const isVictory = hud.mode === 'victory';
   const isPaused = hud.mode === 'paused';
@@ -179,6 +188,18 @@ export function OverlayModal({
               </div>
               <button
                 type="button"
+                onClick={() => setShowThemes(true)}
+                className="font-display flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1f3557]/20 bg-[#fff3cf] py-2.5 text-sm font-bold text-[#1f3557] transition-colors hover:bg-[#ffe8a6]"
+              >
+                <Palette className="h-4 w-4 text-[#4f8fcb]" />
+                <span>Ambiente: {activeThemeMeta.name}</span>
+                <span
+                  className="h-3 w-3 rounded-full border border-[#1f3557]/30"
+                  style={{ backgroundColor: activeThemeMeta.swatch }}
+                />
+              </button>
+              <button
+                type="button"
                 onClick={onResume}
                 className="font-display flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1f3557] bg-[#f4604a] py-3 text-base font-bold text-white shadow-[0_3px_0_#1f3557] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
               >
@@ -228,6 +249,14 @@ export function OverlayModal({
           </button>
         </div>
       </div>
+
+      {showThemes && isPaused && (
+        <EnvironmentModal
+          currentTheme={hud.environmentTheme}
+          onSelect={onSelectEnvironment}
+          onClose={() => setShowThemes(false)}
+        />
+      )}
     </div>
   );
 }

@@ -15,10 +15,12 @@ import {
 } from './textures';
 import {
   BOSS_LEVEL_INDICES,
+  ENVIRONMENT_THEMES,
   OUTFITS,
   loadSavedProgress,
   saveProgress,
   type CharacterId,
+  type EnvironmentThemeId,
   type GameMode,
   type HudSnapshot,
   type OutfitId,
@@ -124,8 +126,18 @@ export class GameEngine {
   private particleGroup: THREE.Group;
   private particleGeo: THREE.BufferGeometry;
   private particleMats: THREE.MeshBasicMaterial[] = [];
+  private weatherPoints: THREE.Points | null = null;
+  private weatherGeo: THREE.BufferGeometry | null = null;
+  private weatherMat: THREE.PointsMaterial | null = null;
+  private weatherKind: 'none' | 'embers' | 'snow' | 'spooky' | 'sparkles' | 'sand' = 'none';
 
   private saved: SavedProgress;
+  // In-memory 3-star preview unlock only on dev preview hostnames (never written to localStorage)
+  private readonly testPreviewAllStars =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.startsWith('ais-dev-') ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1');
   private mode: GameMode = 'title';
   private levelIndex = 0;
   private activeChar: CharacterId = 'gregorio';
@@ -544,6 +556,7 @@ export class GameEngine {
   }
 
   private getTotalStars(): number {
+    if (this.testPreviewAllStars) return LEVELS.length * 3;
     return this.saved.bestStars.reduce((sum, s) => sum + s, 0);
   }
 
@@ -569,6 +582,176 @@ export class GameEngine {
     const pos = targetRig.root.position;
     this.spawnBurst(pos.x, pos.y + 1.1, pos.z, 0xffd54f, 14, 4.4, 0.78, 5);
     this.pushHud(true);
+  }
+
+  public selectEnvironmentTheme(theme: EnvironmentThemeId): void {
+    const meta = ENVIRONMENT_THEMES.find((t) => t.id === theme);
+    if (!meta) return;
+    this.audio.unlock();
+    if (this.saved.environmentTheme === theme) return;
+    this.saved.environmentTheme = theme;
+    saveProgress(this.saved);
+    this.applyAtmosphereAndWeather(this.levelIndex);
+    if (this.mode === 'title') {
+      this.loadLevel(this.levelIndex, 'title');
+    } else if (this.world) {
+      // Rebuild live world meshes without losing player progress, coins, hearts, or position!
+      const collectedFlags = this.world.coins.map((c) => c.collected);
+      const heartFlags = this.world.hearts.map((h) => h.collected);
+      const cpFlags = this.world.checkpoints.map((cp) => cp.activated);
+      const boxFlags = this.world.powerUpBoxes.map((b) => b.opened);
+      const lvl = LEVELS[this.levelIndex];
+      this.scene.remove(this.world.group);
+      this.world.dispose();
+      this.world = buildLevelWorld(lvl, this.textures, this.saved.environmentTheme);
+      this.scene.add(this.world.group);
+      this.world.coins.forEach((c, i) => {
+        if (collectedFlags[i]) {
+          c.collected = true;
+          c.mesh.visible = false;
+        }
+      });
+      this.world.hearts.forEach((h, i) => {
+        if (heartFlags[i]) {
+          h.collected = true;
+          h.mesh.visible = false;
+        }
+      });
+      this.world.checkpoints.forEach((cp, i) => {
+        if (cpFlags[i]) {
+          cp.activated = true;
+          cp.flagMat.color.setHex(0x43d485);
+        }
+      });
+      this.world.powerUpBoxes.forEach((b, i) => {
+        if (boxFlags[i]) {
+          b.opened = true;
+          b.mesh.visible = false;
+        }
+      });
+      this.audio.playPowerUp();
+      this.pushHud(true);
+    } else {
+      this.pushHud(true);
+    }
+  }
+
+  private disposeWeather(): void {
+    if (this.weatherPoints) {
+      this.scene.remove(this.weatherPoints);
+      this.weatherPoints = null;
+    }
+    if (this.weatherGeo) {
+      this.weatherGeo.dispose();
+      this.weatherGeo = null;
+    }
+    if (this.weatherMat) {
+      this.weatherMat.dispose();
+      this.weatherMat = null;
+    }
+    this.weatherKind = 'none';
+  }
+
+  private applyAtmosphereAndWeather(levelIdx: number): void {
+    const lvl = LEVELS[levelIdx];
+    const themeMeta =
+      ENVIRONMENT_THEMES.find((t) => t.id === this.saved.environmentTheme) ?? ENVIRONMENT_THEMES[0];
+    const isDefault = themeMeta.id === 'default';
+
+    const skyTop = isDefault ? lvl.skyTop : themeMeta.skyTop;
+    const skyMid = isDefault ? lvl.skyMid : themeMeta.skyMid;
+    const skyHorizon = isDefault ? lvl.skyHorizon : themeMeta.skyHorizon;
+    const fogColor = isDefault ? lvl.fogColor : themeMeta.fogColor;
+    const fogDensity = isDefault ? lvl.fogDensity : themeMeta.fogDensity;
+
+    this.skyDome.updateColors(skyTop, skyMid, skyHorizon);
+    this.scene.fog = new THREE.FogExp2(fogColor, fogDensity);
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.set(fogColor);
+    } else {
+      this.scene.background = new THREE.Color(fogColor);
+    }
+    this.hemiLight.color.setHex(themeMeta.hemiSky);
+    this.hemiLight.groundColor.setHex(themeMeta.hemiGround);
+    this.hemiLight.intensity = themeMeta.hemiIntensity;
+    this.keyLight.color.setHex(themeMeta.sunColor);
+    this.keyLight.intensity = themeMeta.sunIntensity;
+
+    if (this.weatherKind !== themeMeta.particleKind) {
+      this.disposeWeather();
+      this.weatherKind = themeMeta.particleKind;
+      if (this.weatherKind !== 'none') {
+        const count = this.weatherKind === 'snow' ? 220 : 140;
+        const positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 46;
+          positions[i * 3 + 1] = Math.random() * 24 - 2;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 46;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const colorHex =
+          this.weatherKind === 'snow'
+            ? 0xffffff
+            : this.weatherKind === 'embers'
+              ? 0xff7824
+              : this.weatherKind === 'spooky'
+                ? 0xf59e0b
+                : this.weatherKind === 'sparkles'
+                  ? 0xfff3b0
+                  : 0xf6d186;
+        const mat = new THREE.PointsMaterial({
+          color: colorHex,
+          size: this.weatherKind === 'snow' ? 0.34 : 0.28,
+          transparent: true,
+          opacity: this.weatherKind === 'snow' ? 0.88 : 0.78,
+          depthWrite: false,
+        });
+        this.weatherGeo = geo;
+        this.weatherMat = mat;
+        this.weatherPoints = new THREE.Points(geo, mat);
+        this.weatherPoints.frustumCulled = false;
+        this.scene.add(this.weatherPoints);
+      }
+    }
+  }
+
+  private updateWeather(dt: number): void {
+    if (!this.weatherPoints || !this.weatherGeo || this.weatherKind === 'none') return;
+    const pos = this.weatherGeo.attributes.position as THREE.BufferAttribute;
+    const cx = this.leader.x;
+    const cy = this.leader.y;
+    const cz = this.leader.z;
+    this.weatherPoints.position.set(cx, cy, cz);
+    const kind = this.weatherKind;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      if (kind === 'snow') {
+        y -= (2.8 + (i % 5) * 0.35) * dt;
+        x += Math.sin(this.worldTime * 1.4 + i) * 0.8 * dt;
+        if (y < -4) y = 20;
+      } else if (kind === 'embers') {
+        y += (2.4 + (i % 4) * 0.65) * dt;
+        x += Math.cos(this.worldTime * 2.2 + i) * 0.9 * dt;
+        if (y > 18) y = -4;
+      } else if (kind === 'spooky') {
+        y += Math.sin(this.worldTime * 1.2 + i) * 1.1 * dt;
+        x += Math.cos(this.worldTime * 0.9 + i * 0.7) * 1.2 * dt;
+      } else if (kind === 'sand') {
+        x += (4.8 + (i % 4) * 0.7) * dt;
+        y -= 0.45 * dt;
+        if (x > 23) x = -23;
+        if (y < -4) y = 18;
+      } else {
+        // sparkles for Roman marble
+        y += Math.sin(this.worldTime * 1.6 + i) * 0.6 * dt;
+        z += Math.cos(this.worldTime * 0.8 + i) * 0.4 * dt;
+      }
+      pos.setXYZ(i, x, y, z);
+    }
+    pos.needsUpdate = true;
   }
 
   public selectLevel(index: number): void {
@@ -719,15 +902,9 @@ export class GameEngine {
     this.levelIndex = index;
     const lvl = LEVELS[index];
 
-    this.skyDome.updateColors(lvl.skyTop, lvl.skyMid, lvl.skyHorizon);
-    this.scene.fog = new THREE.FogExp2(lvl.fogColor, lvl.fogDensity);
-    if (this.scene.background instanceof THREE.Color) {
-      this.scene.background.set(lvl.fogColor);
-    } else {
-      this.scene.background = new THREE.Color(lvl.fogColor);
-    }
+    this.applyAtmosphereAndWeather(index);
 
-    this.world = buildLevelWorld(lvl, this.textures);
+    this.world = buildLevelWorld(lvl, this.textures, this.saved.environmentTheme);
     this.scene.add(this.world.group);
 
     this.clearParticles();
@@ -1768,6 +1945,18 @@ export class GameEngine {
       }
     }
 
+    // Solid standable top surface on sweeping windmill center hubs
+    for (const wm of this.world.windmills) {
+      const topY = wm.def.y + 1.4;
+      const hubRadius = 0.78 + PLAYER_RADIUS * 0.45;
+      if (Math.hypot(x - wm.def.x, z - wm.def.z) <= hubRadius) {
+        if (topY <= y + 0.45 && (bestY === null || topY > bestY)) {
+          bestY = topY;
+          bestPlat = null;
+        }
+      }
+    }
+
     return { groundY: bestY, platform: bestPlat };
   }
 
@@ -1909,6 +2098,31 @@ export class GameEngine {
               if (this.dashTimer > 0 && Math.sign(this.dashDirZ) === (dz >= 0 ? -1 : 1)) {
                 this.dashTimer = 0;
               }
+            }
+          }
+        }
+      }
+
+      // Solid windmill center hub cylinder: cannot walk or dash through the middle; jump on top instead!
+      for (const wm of this.world.windmills) {
+        const hubTop = wm.def.y + 1.4;
+        if (p.y < hubTop - 0.18 && p.y + PLAYER_HEIGHT > wm.def.y + 0.05) {
+          const dx = p.x - wm.def.x;
+          const dz = p.z - wm.def.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = 0.86 + PLAYER_RADIUS;
+          if (dist < minDist) {
+            const nx = dist > 0.0001 ? dx / dist : 0;
+            const nz = dist > 0.0001 ? dz / dist : 1;
+            p.x = wm.def.x + nx * minDist;
+            p.z = wm.def.z + nz * minDist;
+            const vn = p.vx * nx + p.vz * nz;
+            if (vn < 0) {
+              p.vx -= vn * nx;
+              p.vz -= vn * nz;
+            }
+            if (this.dashTimer > 0 && this.dashDirX * nx + this.dashDirZ * nz < -0.2) {
+              this.dashTimer = 0;
             }
           }
         }
@@ -2135,7 +2349,7 @@ export class GameEngine {
       }
       const dLead = Math.hypot(p.x - coin.mesh.position.x, p.y + 0.8 - coin.mesh.position.y, p.z - coin.mesh.position.z);
       const dComp = Math.hypot(c.x - coin.mesh.position.x, c.y + 0.8 - coin.mesh.position.y, c.z - coin.mesh.position.z);
-      if (dLead < 1.2 || dComp < 1.05) {
+      if (dLead < 1.45 || dComp < 1.25) {
         coin.collected = true;
         coin.mesh.visible = false;
         this.coinsCollected += 1;
@@ -2942,12 +3156,17 @@ export class GameEngine {
       dashReady: this.dashCooldownTimer <= 0,
       starsEarned: this.starsEarned,
       bestScores: [...this.saved.bestScores],
-      bestStars: [...this.saved.bestStars],
+      bestStars: this.testPreviewAllStars
+        ? Array(LEVELS.length).fill(3)
+        : [...this.saved.bestStars],
       totalStars: this.getTotalStars(),
-      unlockedLevels: this.saved.unlockedLevels,
+      unlockedLevels: this.testPreviewAllStars
+        ? LEVELS.length
+        : this.saved.unlockedLevels,
       selectedOutfit: this.saved.selectedOutfit,
       selectedOutfitGregorio: this.saved.selectedOutfitGregorio,
       selectedOutfitGisselle: this.saved.selectedOutfitGisselle,
+      environmentTheme: this.saved.environmentTheme,
       powerUps: {
         shield: this.shieldActive,
         magnetTimer: this.magnetTimer,
@@ -3031,6 +3250,7 @@ export class GameEngine {
           }
         }
         this.updateParticles(dt);
+        this.updateWeather(dt);
       }
       this.syncCharacterMeshesAndShadows(dt);
       this.updateCamera(dt);
@@ -3052,6 +3272,7 @@ export class GameEngine {
     this.unbindEvents();
     this.audio.dispose();
     this.clearParticles();
+    this.disposeWeather();
     if (this.world) {
       this.world.dispose();
       this.world = null;

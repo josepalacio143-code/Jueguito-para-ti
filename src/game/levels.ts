@@ -36,6 +36,40 @@ function coinLine(
   return coinArc(x1, y1, z1, x2, y2, z2, count, 0);
 }
 
+/** Places coins right along a spring mushroom's real jump parabola (G=28, RUN_SPEED=7.6). */
+function springCoinArc(
+  sx: number,
+  sy: number,
+  sz: number,
+  power: number,
+  goalZ: number,
+  goalY: number,
+  count: number
+): CoinDef[] {
+  const G = 28;
+  const RUN = 7.6;
+  const out: CoinDef[] = [];
+  const dirZ = Math.sign(goalZ - sz) || -1;
+  const maxDist = Math.abs(goalZ - sz);
+  const disc = power * power - 2 * G * (goalY + 0.45 - (sy + 0.3));
+  const tLand = disc > 0 ? (power + Math.sqrt(disc)) / G : (2 * power) / G;
+  const flightDist = Math.min(maxDist, tLand * RUN * 0.9);
+  const dStart = Math.min(2.4, flightDist * 0.24);
+  const dEnd = Math.max(dStart + 2.0, flightDist);
+  for (let i = 0; i < count; i++) {
+    const u = count === 1 ? 0.5 : i / (count - 1);
+    const d = dStart + (dEnd - dStart) * u;
+    const t = d / RUN;
+    const playerCenterY = sy + 0.3 + power * t - 0.5 * G * t * t + 0.8;
+    out.push({
+      x: sx,
+      y: Number(Math.max(goalY + 1.0, playerCenterY).toFixed(2)),
+      z: Number((sz + dirZ * d).toFixed(2)),
+    });
+  }
+  return out;
+}
+
 /** Helper to generate a floating coin ring around a center point */
 function coinRing(cx: number, cy: number, cz: number, radius: number, count: number): CoinDef[] {
   const out: CoinDef[] = [];
@@ -222,7 +256,7 @@ export const LEVELS: LevelDef[] = [
       ...coinRing(0, 5.5, -42.5, 2.0, 6),
       ...coinLine(-1.6, 2.6, -59.5, 1.6, 2.6, -61.5, 3),
       ...coinLine(0, 2.9, -69.5, 0, 2.9, -78.5, 5),
-      ...coinArc(0, 3.3, -89.5, 0, 5.0, -96.5, 4, 2.8),
+      ...springCoinArc(0, 2.0, -89.2, 15.2, -102, 3.5, 4),
       ...coinRing(0, 4.7, -100, 3.2, 5),
     ],
     hearts: [{ x: 0, y: 5.7, z: -42.5 }],
@@ -384,7 +418,7 @@ export const LEVELS: LevelDef[] = [
       ...coinLine(0, 2.7, -56, 0, 2.7, -68, 6),
       ...coinLine(0, 4.0, -75, 0, 4.0, -78, 3),
       ...coinRing(7.5, 5.4, -86, 1.8, 6),
-      ...coinArc(0, 4.6, -101, 0, 6.2, -109.5, 5, 2.9),
+      ...springCoinArc(0, 3.3, -100.2, 21.5, -116, 4.5, 5),
       ...coinRing(0, 5.7, -114, 3.3, 6),
     ],
     hearts: [{ x: 7.5, y: 5.5, z: -86 }],
@@ -712,7 +746,7 @@ export const LEVELS: LevelDef[] = [
       ...coinLine(-2.4, 3.1, -41, -2.4, 3.1, -50, 4),
       ...coinLine(2.4, 3.1, -41, 2.4, 3.1, -50, 4),
       ...coinRing(0, 4.3, -88.0, 3.6, 8),
-      ...coinArc(0, 4.8, -104, 0, 6.2, -110, 4, 2.6),
+      ...springCoinArc(0, 3.5, -104.2, 15.6, -116, 4.2, 4),
     ],
     hearts: [{ x: 0, y: 3.4, z: -58.0 }],
     checkpoints: [{ x: 0, y: 2.2, z: -60.5 }],
@@ -1000,11 +1034,11 @@ export const LEVELS: LevelDef[] = [
       ...coinLine(-2.6, 1.6, -11, -2.6, 1.6, -21, 4),
       ...coinLine(2.6, 1.6, -11, 2.6, 1.6, -21, 4),
       ...coinArc(-2.0, 2.3, -29.5, 2.0, 3.0, -38.5, 4, 2.2),
-      ...coinRing(0, 3.7, -66.5, 4.3, 8),
+      ...coinRing(0, 3.6, -66.5, 5.7, 6),
       ...coinArc(-2.5, 4.1, -78.5, 2.5, 4.6, -85.0, 3, 1.7),
       ...coinLine(0, 5.0, -94, 0, 5.0, -104, 5),
-      ...coinArc(0, 5.2, -108.5, 0, 7.6, -117.0, 5, 3.2),
-      ...coinRing(0, 7.2, -122, 3.8, 8),
+      ...springCoinArc(0, 3.9, -106.1, 24.5, -124, 6.0, 5),
+      ...coinRing(0, 7.2, -122, 3.8, 6),
     ],
     hearts: [
       { x: 0, y: 3.4, z: -46.5 },
@@ -1334,7 +1368,7 @@ export const LEVELS: LevelDef[] = [
       ...coinLine(-2.6, 3.1, -42, -2.6, 3.1, -51, 4),
       ...coinLine(2.6, 3.1, -42, 2.6, 3.1, -51, 4),
       ...coinRing(0, 4.4, -88.0, 3.8, 8),
-      ...coinArc(0, 4.9, -104, 0, 6.2, -110, 4, 2.6),
+      ...springCoinArc(0, 3.7, -104.2, 15.8, -116, 4.4, 4),
     ],
     hearts: [{ x: 0, y: 3.5, z: -59.5 }],
     checkpoints: [{ x: 0, y: 2.3, z: -62.0 }],
@@ -1640,7 +1674,7 @@ export const LEVELS: LevelDef[] = [
       ...coinRing(0, 3.2, -42.5, 4.4, 8),
       ...coinLine(0, 5.3, -78.5, 0, 5.3, -89.5, 5),
       ...coinRing(0, 6.2, -111.5, 4.8, 8),
-      ...coinArc(0, 6.4, -118.5, 0, 8.2, -124.5, 4, 2.8),
+      ...springCoinArc(0, 5.1, -116.8, 16.5, -130, 6.5, 4),
       ...coinRing(0, 7.6, -128.0, 3.4, 6),
     ],
     hearts: [
@@ -1970,7 +2004,7 @@ export const LEVELS: LevelDef[] = [
       ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
       ...coinLine(0, 2.3, -27, 0, 2.3, -37, 5),
       ...coinRing(0, 4.0, -74.0, 4.4, 8),
-      ...coinArc(0, 5.6, -110.0, 0, 7.2, -118.0, 4, 2.8),
+      ...springCoinArc(0, 4.4, -109.2, 19.0, -124, 5.5, 4),
     ],
     hearts: [
       { x: 0, y: 3.4, z: -53.5 },
@@ -2262,8 +2296,8 @@ export const LEVELS: LevelDef[] = [
     coins: [
       ...coinLine(0, 1.7, -10.5, 0, 1.7, -22.5, 5),
       ...coinArc(-2.4, 2.3, -29.5, 2.4, 2.9, -36.5, 3, 1.8),
-      ...coinRing(0, 3.8, -66.5, 4.6, 8),
-      ...coinArc(0, 5.6, -107.0, 0, 7.6, -116.5, 5, 3.0),
+      ...coinRing(0, 3.8, -66.5, 5.85, 6),
+      ...springCoinArc(0, 4.4, -107.2, 22.5, -124, 5.8, 5),
     ],
     hearts: [
       { x: 0, y: 3.4, z: -46.0 },
@@ -2587,12 +2621,12 @@ export const LEVELS: LevelDef[] = [
     coins: [
       ...coinLine(0, 1.7, -9.5, 0, 1.7, -21.5, 5),
       ...coinRing(0, 3.4, -48.0, 4.4, 8),
-      ...coinRing(0, 4.2, -80.0, 4.5, 8),
-      ...coinArc(0, 5.9, -115.0, 0, 7.8, -123.5, 5, 3.0),
+      ...coinRing(0, 4.2, -80.0, 5.8, 6),
+      ...springCoinArc(0, 4.7, -114.6, 20.0, -130, 6.2, 5),
     ],
     hearts: [
       { x: 0, y: 3.8, z: -60.0 },
-      { x: 4.4, y: 4.3, z: -80.0 },
+      { x: 0, y: 5.6, z: -80.0 },
     ],
     checkpoints: [{ x: 0, y: 2.6, z: -62.5 }],
     springs: [{ x: 0, y: 4.7, z: -114.6, power: 20.0 }],

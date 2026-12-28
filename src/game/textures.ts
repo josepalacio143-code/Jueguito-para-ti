@@ -14,6 +14,23 @@ export interface ProceduralTextureSet {
   shadowBlob: THREE.CanvasTexture;
   crateWood: THREE.CanvasTexture;
   mushroomCap: THREE.CanvasTexture;
+  // Custom Environment Themes
+  lavaTop: THREE.CanvasTexture;
+  lavaEmissive: THREE.CanvasTexture;
+  lavaSide: THREE.CanvasTexture;
+  snowTop: THREE.CanvasTexture;
+  snowSide: THREE.CanvasTexture;
+  halloweenTop: THREE.CanvasTexture;
+  halloweenSide: THREE.CanvasTexture;
+  marbleTop: THREE.CanvasTexture;
+  marbleBump: THREE.CanvasTexture;
+  marbleSide: THREE.CanvasTexture;
+  sandTop: THREE.CanvasTexture;
+  sandBump: THREE.CanvasTexture;
+  sandSide: THREE.CanvasTexture;
+  // Hero Outfit Textures
+  nemesStripes: THREE.CanvasTexture;
+  candyStripes: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -345,6 +362,278 @@ export function createProceduralTextures(maxAniso: number): ProceduralTextureSet
   }
   const mushroomCap = track(finalizeTexture(muC, true, maxAniso, 1, 1));
 
+  // --- CUSTOM ENVIRONMENT THEME TEXTURES ---
+
+  // 12. LAVA: Charred obsidian crust + glowing molten magma fissures
+  const [lavaC, lCtx] = makeCanvas(256, 256);
+  const [lavaEC, leCtx] = makeCanvas(256, 256);
+  lCtx.fillStyle = '#241819';
+  lCtx.fillRect(0, 0, 256, 256);
+  leCtx.fillStyle = '#000000';
+  leCtx.fillRect(0, 0, 256, 256);
+  const randL = seededRandom(505);
+  for (let i = 0; i < 40; i++) {
+    lCtx.fillStyle = randL() > 0.5 ? '#352223' : '#1b1112';
+    lCtx.beginPath();
+    lCtx.arc(randL() * 256, randL() * 256, 12 + randL() * 28, 0, Math.PI * 2);
+    lCtx.fill();
+  }
+  for (let i = 0; i < 14; i++) {
+    let px = randL() * 256;
+    let py = randL() * 256;
+    lCtx.beginPath();
+    leCtx.beginPath();
+    lCtx.moveTo(px, py);
+    leCtx.moveTo(px, py);
+    for (let s = 0; s < 5; s++) {
+      px += (randL() - 0.5) * 86;
+      py += (randL() - 0.5) * 86;
+      lCtx.lineTo(px, py);
+      leCtx.lineTo(px, py);
+    }
+    lCtx.strokeStyle = '#dc2626';
+    lCtx.lineWidth = 7;
+    lCtx.stroke();
+    lCtx.strokeStyle = '#fb923c';
+    lCtx.lineWidth = 3.2;
+    lCtx.stroke();
+    leCtx.strokeStyle = '#ff5a1f';
+    leCtx.lineWidth = 6.5;
+    leCtx.stroke();
+    leCtx.strokeStyle = '#fde047';
+    leCtx.lineWidth = 2.4;
+    leCtx.stroke();
+  }
+  const lavaTop = track(finalizeTexture(lavaC, true, maxAniso, 2, 2));
+  const lavaEmissive = track(finalizeTexture(lavaEC, true, maxAniso, 2, 2));
+
+  const [lavaSC, lsCtx] = makeCanvas(256, 256);
+  const gradLS = lsCtx.createLinearGradient(0, 0, 0, 256);
+  gradLS.addColorStop(0, '#3a2324');
+  gradLS.addColorStop(0.55, '#261617');
+  gradLS.addColorStop(1, '#140a0b');
+  lsCtx.fillStyle = gradLS;
+  lsCtx.fillRect(0, 0, 256, 256);
+  for (let y = 24; y < 256; y += 36) {
+    lsCtx.strokeStyle = y > 130 ? '#ea580c' : '#7c2d12';
+    lsCtx.lineWidth = y > 180 ? 5 : 2.5;
+    lsCtx.beginPath();
+    lsCtx.moveTo(0, y);
+    lsCtx.lineTo(85, y + 6);
+    lsCtx.lineTo(170, y - 4);
+    lsCtx.lineTo(256, y + 2);
+    lsCtx.stroke();
+  }
+  const lavaSide = track(finalizeTexture(lavaSC, true, maxAniso, 2, 1));
+
+  // 13. CHRISTMAS: Crisp fresh snowdrifts + frosted glacier stone side
+  const [snowC, snCtx] = makeCanvas(256, 256);
+  snCtx.fillStyle = '#f1f7fd';
+  snCtx.fillRect(0, 0, 256, 256);
+  const randSn = seededRandom(606);
+  for (let i = 0; i < 42; i++) {
+    snCtx.fillStyle = randSn() > 0.45 ? 'rgba(255,255,255,0.85)' : 'rgba(186,216,245,0.36)';
+    snCtx.beginPath();
+    snCtx.ellipse(randSn() * 256, randSn() * 256, 20 + randSn() * 34, 10 + randSn() * 18, 0, 0, Math.PI * 2);
+    snCtx.fill();
+  }
+  for (let i = 0; i < 120; i++) {
+    snCtx.fillStyle = '#ffffff';
+    snCtx.fillRect(randSn() * 256, randSn() * 256, 2.5, 2.5);
+  }
+  const snowTop = track(finalizeTexture(snowC, true, maxAniso, 2, 2));
+
+  const [snowSC, snsCtx] = makeCanvas(256, 256);
+  const gradSn = snsCtx.createLinearGradient(0, 0, 0, 256);
+  gradSn.addColorStop(0, '#cfe5fa');
+  gradSn.addColorStop(0.28, '#7ea8cf');
+  gradSn.addColorStop(1, '#476f95');
+  snsCtx.fillStyle = gradSn;
+  snsCtx.fillRect(0, 0, 256, 256);
+  // Subtle candy-cane festive snow cornice along the very top
+  snsCtx.fillStyle = '#f8fafc';
+  for (let x = 0; x < 256; x += 28) {
+    snsCtx.beginPath();
+    snsCtx.arc(x + 14, 8, 18, 0, Math.PI);
+    snsCtx.fill();
+  }
+  for (let i = 0; i < 36; i++) {
+    snsCtx.fillStyle = 'rgba(255,255,255,0.16)';
+    snsCtx.fillRect(randSn() * 256, 30 + randSn() * 210, 12 + randSn() * 30, 8);
+  }
+  const snowSide = track(finalizeTexture(snowSC, true, maxAniso, 2, 1));
+
+  // 14. HALLOWEEN: Haunted plum-moss & autumn orange turf + gothic slate cliffs
+  const [halC, hCtx] = makeCanvas(256, 256);
+  hCtx.fillStyle = '#4c2666';
+  hCtx.fillRect(0, 0, 256, 256);
+  const randH = seededRandom(707);
+  for (let i = 0; i < 44; i++) {
+    hCtx.fillStyle = randH() > 0.55 ? 'rgba(234, 88, 12, 0.28)' : 'rgba(32, 14, 48, 0.36)';
+    hCtx.beginPath();
+    hCtx.arc(randH() * 256, randH() * 256, 14 + randH() * 28, 0, Math.PI * 2);
+    hCtx.fill();
+  }
+  for (let i = 0; i < 650; i++) {
+    const x = randH() * 256;
+    const y = randH() * 256;
+    hCtx.strokeStyle = randH() > 0.72 ? '#f97316' : '#7e22ce';
+    hCtx.lineWidth = 1.6;
+    hCtx.beginPath();
+    hCtx.moveTo(x, y);
+    hCtx.lineTo(x + (randH() - 0.5) * 4, y - 5 - randH() * 5);
+    hCtx.stroke();
+  }
+  const halloweenTop = track(finalizeTexture(halC, true, maxAniso, 2, 2));
+
+  const [halSC, hsCtx] = makeCanvas(256, 256);
+  hsCtx.fillStyle = '#2d1c3d';
+  hsCtx.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 5; r++) {
+    const off = (r % 2) * 32;
+    for (let c = -1; c <= 4; c++) {
+      const shade = 48 + Math.floor((randH() - 0.5) * 20);
+      hsCtx.fillStyle = `rgb(${shade + 12}, ${shade - 4}, ${shade + 24})`;
+      hsCtx.fillRect(c * 64 + off + 3, r * 51 + 3, 58, 45);
+    }
+  }
+  hsCtx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+  hsCtx.fillRect(0, 0, 256, 14);
+  const halloweenSide = track(finalizeTexture(halSC, true, maxAniso, 2, 1));
+
+  // 15. ROMAN MARBLE: Luxurious Carrara veined white-cream marble + classical gold cornice
+  const [marC, mCtx] = makeCanvas(256, 256);
+  const [marBC, mbCtx] = makeCanvas(256, 256);
+  mCtx.fillStyle = '#f5f0e6';
+  mCtx.fillRect(0, 0, 256, 256);
+  mbCtx.fillStyle = '#c8c8c8';
+  mbCtx.fillRect(0, 0, 256, 256);
+  const randM = seededRandom(808);
+  for (let i = 0; i < 18; i++) {
+    let px = randM() * 256;
+    let py = randM() * 256;
+    mCtx.strokeStyle = randM() > 0.3 ? 'rgba(176, 165, 148, 0.32)' : 'rgba(217, 155, 46, 0.22)';
+    mCtx.lineWidth = 1.2 + randM() * 2.2;
+    mCtx.beginPath();
+    mCtx.moveTo(px, py);
+    for (let s = 0; s < 5; s++) {
+      px += 30 + randM() * 35;
+      py += (randM() - 0.5) * 38;
+      mCtx.lineTo(px, py);
+    }
+    mCtx.stroke();
+  }
+  // Crisp marble slab grid + subtle gold bevels
+  mCtx.strokeStyle = '#d4b475';
+  mCtx.lineWidth = 4;
+  mbCtx.strokeStyle = '#686868';
+  mbCtx.lineWidth = 5;
+  for (let i = 0; i <= 2; i++) {
+    const p = i * 128;
+    mCtx.strokeRect(p, 0, 128, 128);
+    mCtx.strokeRect(p, 128, 128, 128);
+    mbCtx.strokeRect(p, 0, 128, 128);
+    mbCtx.strokeRect(p, 128, 128, 128);
+  }
+  const marbleTop = track(finalizeTexture(marC, true, maxAniso, 2, 2));
+  const marbleBump = track(finalizeTexture(marBC, false, maxAniso, 2, 2));
+
+  const [marSC, msCtx] = makeCanvas(256, 256);
+  msCtx.fillStyle = '#e7dfd1';
+  msCtx.fillRect(0, 0, 256, 256);
+  // Classical travertine band & gold meander trim
+  msCtx.fillStyle = '#d99b2e';
+  msCtx.fillRect(0, 14, 256, 16);
+  msCtx.fillStyle = '#b91c1c';
+  msCtx.fillRect(0, 34, 256, 10);
+  // Fluted marble pilasters
+  for (let x = 0; x < 256; x += 32) {
+    msCtx.fillStyle = x % 64 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(150,136,115,0.2)';
+    msCtx.fillRect(x, 48, 18, 208);
+  }
+  const marbleSide = track(finalizeTexture(marSC, true, maxAniso, 2, 1));
+
+  // 16. EGYPT PYRAMID: Golden desert sandstone blocks + lapis-blue & gold geometric band
+  const [saC, saCtx] = makeCanvas(256, 256);
+  const [saBC, sabCtx] = makeCanvas(256, 256);
+  saCtx.fillStyle = '#ecc878';
+  saCtx.fillRect(0, 0, 256, 256);
+  sabCtx.fillStyle = '#b8b8b8';
+  sabCtx.fillRect(0, 0, 256, 256);
+  const randE = seededRandom(909);
+  for (let y = 0; y < 256; y += 16) {
+    saCtx.strokeStyle = y % 32 === 0 ? 'rgba(180, 120, 32, 0.28)' : 'rgba(255, 244, 198, 0.42)';
+    saCtx.lineWidth = 4;
+    saCtx.beginPath();
+    saCtx.moveTo(0, y);
+    saCtx.bezierCurveTo(85, y + 8, 170, y - 8, 256, y);
+    saCtx.stroke();
+    sabCtx.strokeStyle = y % 32 === 0 ? '#787878' : '#e0e0e0';
+    sabCtx.lineWidth = 4;
+    sabCtx.beginPath();
+    sabCtx.moveTo(0, y);
+    sabCtx.bezierCurveTo(85, y + 8, 170, y - 8, 256, y);
+    sabCtx.stroke();
+  }
+  for (let i = 0; i < 320; i++) {
+    saCtx.fillStyle = randE() > 0.5 ? 'rgba(255,250,220,0.35)' : 'rgba(160,105,30,0.2)';
+    saCtx.fillRect(randE() * 256, randE() * 256, 2.5, 2.5);
+  }
+  const sandTop = track(finalizeTexture(saC, true, maxAniso, 2, 2));
+  const sandBump = track(finalizeTexture(saBC, false, maxAniso, 2, 2));
+
+  const [saSC, sasCtx] = makeCanvas(256, 256);
+  sasCtx.fillStyle = '#d4a34f';
+  sasCtx.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 4; r++) {
+    const off = (r % 2) * 32;
+    for (let c = -1; c <= 4; c++) {
+      const sh = 205 + Math.floor((randE() - 0.5) * 28);
+      sasCtx.fillStyle = `rgb(${sh}, ${Math.floor(sh * 0.77)}, ${Math.floor(sh * 0.42)})`;
+      sasCtx.fillRect(c * 64 + off + 3, r * 64 + 3, 58, 58);
+    }
+  }
+  // Royal lapis-blue & gold Egyptian temple frieze band
+  sasCtx.fillStyle = '#1d4ed8';
+  sasCtx.fillRect(0, 14, 256, 20);
+  sasCtx.fillStyle = '#facc15';
+  sasCtx.fillRect(0, 12, 256, 4);
+  sasCtx.fillRect(0, 32, 256, 4);
+  for (let x = 8; x < 256; x += 28) {
+    sasCtx.fillStyle = '#06b6d4';
+    sasCtx.fillRect(x, 18, 12, 12);
+  }
+  const sandSide = track(finalizeTexture(saSC, true, maxAniso, 2, 1));
+
+  // --- HERO OUTFIT TEXTURES ---
+  // 17. Egyptian Nemes royal gold & lapis-blue stripes
+  const [nemC, nCtx] = makeCanvas(128, 128);
+  for (let i = 0; i < 8; i++) {
+    nCtx.fillStyle = i % 2 === 0 ? '#f6c544' : '#1d4ed8';
+    nCtx.fillRect(0, i * 16, 128, 16);
+  }
+  nCtx.fillStyle = 'rgba(255,255,255,0.18)';
+  for (let i = 0; i < 8; i += 2) {
+    nCtx.fillRect(0, i * 16 + 2, 128, 4);
+  }
+  const nemesStripes = track(finalizeTexture(nemC, true, maxAniso, 1, 1));
+
+  // 18. Christmas peppermint candy-cane spiral stripes
+  const [canC, cCtx] = makeCanvas(128, 128);
+  cCtx.fillStyle = '#f8fafc';
+  cCtx.fillRect(0, 0, 128, 128);
+  cCtx.fillStyle = '#dc2626';
+  for (let i = -128; i < 256; i += 32) {
+    cCtx.beginPath();
+    cCtx.moveTo(i, 0);
+    cCtx.lineTo(i + 16, 0);
+    cCtx.lineTo(i - 112, 128);
+    cCtx.lineTo(i - 128, 128);
+    cCtx.closePath();
+    cCtx.fill();
+  }
+  const candyStripes = track(finalizeTexture(canC, true, maxAniso, 1, 2));
+
   return {
     grassTop,
     grassBump,
@@ -359,6 +648,21 @@ export function createProceduralTextures(maxAniso: number): ProceduralTextureSet
     shadowBlob,
     crateWood,
     mushroomCap,
+    lavaTop,
+    lavaEmissive,
+    lavaSide,
+    snowTop,
+    snowSide,
+    halloweenTop,
+    halloweenSide,
+    marbleTop,
+    marbleBump,
+    marbleSide,
+    sandTop,
+    sandBump,
+    sandSide,
+    nemesStripes,
+    candyStripes,
     dispose: () => {
       for (const tex of list) {
         tex.dispose();

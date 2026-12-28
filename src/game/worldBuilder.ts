@@ -9,6 +9,7 @@ import type {
   ChickenDef,
   CoinDef,
   CrabDef,
+  EnvironmentThemeId,
   EvilChickenDef,
   FrogDef,
   GolemDef,
@@ -406,7 +407,11 @@ export function createSkyDome(topHex: string, midHex: string, horizonHex: string
   };
 }
 
-export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet): BuiltWorld {
+export function buildLevelWorld(
+  level: LevelDef,
+  textures: ProceduralTextureSet,
+  theme: EnvironmentThemeId = 'default'
+): BuiltWorld {
   const group = new THREE.Group();
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
@@ -419,35 +424,134 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
     return m;
   };
 
-  // Shared PBR materials
+  // Shared PBR materials (100% untouched original values when theme === 'default')
   const grassMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: textures.grassTop,
-      bumpMap: textures.grassBump,
-      bumpScale: 0.04,
-      roughness: 0.86,
-      metalness: 0.0,
-    })
+    theme === 'lava'
+      ? new THREE.MeshStandardMaterial({
+          map: textures.lavaTop,
+          emissiveMap: textures.lavaEmissive,
+          emissive: 0xff5a1f,
+          emissiveIntensity: 0.95,
+          roughness: 0.82,
+          metalness: 0.14,
+        })
+      : theme === 'christmas'
+        ? new THREE.MeshStandardMaterial({
+            map: textures.snowTop,
+            roughness: 0.62,
+            metalness: 0.04,
+          })
+        : theme === 'halloween'
+          ? new THREE.MeshStandardMaterial({
+              map: textures.halloweenTop,
+              roughness: 0.88,
+              metalness: 0.02,
+            })
+          : theme === 'roman'
+            ? new THREE.MeshStandardMaterial({
+                map: textures.marbleTop,
+                bumpMap: textures.marbleBump,
+                bumpScale: 0.045,
+                roughness: 0.34,
+                metalness: 0.12,
+              })
+            : theme === 'egypt'
+              ? new THREE.MeshStandardMaterial({
+                  map: textures.sandTop,
+                  bumpMap: textures.sandBump,
+                  bumpScale: 0.055,
+                  roughness: 0.84,
+                  metalness: 0.02,
+                })
+              : new THREE.MeshStandardMaterial({
+                  map: textures.grassTop,
+                  bumpMap: textures.grassBump,
+                  bumpScale: 0.04,
+                  roughness: 0.86,
+                  metalness: 0.0,
+                })
   );
   const soilMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: textures.soilSide,
-      roughness: 0.94,
-      metalness: 0.0,
-    })
+    theme === 'lava'
+      ? new THREE.MeshStandardMaterial({
+          map: textures.lavaSide,
+          emissive: 0x3a0f08,
+          emissiveIntensity: 0.35,
+          roughness: 0.92,
+          metalness: 0.1,
+        })
+      : theme === 'christmas'
+        ? new THREE.MeshStandardMaterial({
+            map: textures.snowSide,
+            roughness: 0.72,
+            metalness: 0.06,
+          })
+        : theme === 'halloween'
+          ? new THREE.MeshStandardMaterial({
+              map: textures.halloweenSide,
+              roughness: 0.92,
+              metalness: 0.04,
+            })
+          : theme === 'roman'
+            ? new THREE.MeshStandardMaterial({
+                map: textures.marbleSide,
+                roughness: 0.42,
+                metalness: 0.08,
+              })
+            : theme === 'egypt'
+              ? new THREE.MeshStandardMaterial({
+                  map: textures.sandSide,
+                  roughness: 0.86,
+                  metalness: 0.04,
+                })
+              : new THREE.MeshStandardMaterial({
+                  map: textures.soilSide,
+                  roughness: 0.94,
+                  metalness: 0.0,
+                })
   );
   const stoneMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: textures.stoneTop,
-      bumpMap: textures.stoneBump,
+      map:
+        theme === 'roman'
+          ? textures.marbleTop
+          : theme === 'egypt'
+            ? textures.sandTop
+            : theme === 'christmas'
+              ? textures.snowTop
+              : textures.stoneTop,
+      bumpMap:
+        theme === 'roman'
+          ? textures.marbleBump
+          : theme === 'egypt'
+            ? textures.sandBump
+            : textures.stoneBump,
       bumpScale: 0.06,
-      roughness: 0.82,
-      metalness: 0.04,
+      color:
+        theme === 'lava'
+          ? 0x5c3c3c
+          : theme === 'halloween'
+            ? 0x70568a
+            : 0xffffff,
+      roughness: theme === 'roman' ? 0.32 : 0.82,
+      metalness: theme === 'roman' ? 0.12 : 0.04,
     })
   );
   const woodMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.woodPlank,
+      color:
+        theme === 'lava'
+          ? 0x6b3528
+          : theme === 'christmas'
+            ? 0xdcebf7
+            : theme === 'halloween'
+              ? 0x5b3c6e
+              : theme === 'roman'
+                ? 0xeadec8
+                : theme === 'egypt'
+                  ? 0xd4a455
+                  : 0xffffff,
       roughness: 0.78,
       metalness: 0.02,
     })
@@ -455,6 +559,18 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
   const cloudTileMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.cloudTile,
+      color:
+        theme === 'lava'
+          ? 0xfca5a5
+          : theme === 'christmas'
+            ? 0xe0f2fe
+            : theme === 'halloween'
+              ? 0xd8b4fe
+              : theme === 'roman'
+                ? 0xfcf8ef
+                : theme === 'egypt'
+                  ? 0xfef3c7
+                  : 0xffffff,
       roughness: 0.42,
       metalness: 0.06,
     })
@@ -475,16 +591,36 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
   );
   const barkMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x7b5233,
+      color:
+        theme === 'lava'
+          ? 0x2c1b18
+          : theme === 'halloween'
+            ? 0x261830
+            : theme === 'roman'
+              ? 0x8d6e53
+              : theme === 'egypt'
+                ? 0xb58344
+                : 0x7b5233,
       roughness: 0.95,
       metalness: 0.0,
     })
   );
   const fenceMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xb98249,
-      roughness: 0.84,
-      metalness: 0.0,
+      color:
+        theme === 'lava'
+          ? 0x4b2a26
+          : theme === 'christmas'
+            ? 0xe2eef8
+            : theme === 'halloween'
+              ? 0x4a2c5f
+              : theme === 'roman'
+                ? 0xf3ece0
+                : theme === 'egypt'
+                  ? 0xd6a64c
+                  : 0xb98249,
+      roughness: theme === 'roman' ? 0.38 : 0.84,
+      metalness: theme === 'roman' ? 0.08 : 0.0,
     })
   );
   const crateMat = trackMat(
@@ -542,9 +678,57 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
   const treeTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.28, 1.3, 10));
   const pineConeGeo = trackGeo(new THREE.ConeGeometry(0.95, 1.6, 10));
   const leafPuffGeo = trackGeo(new THREE.DodecahedronGeometry(0.75, 1));
-  const leafMat1 = trackMat(new THREE.MeshStandardMaterial({ color: 0x4ca64e, roughness: 0.85 }));
-  const leafMat2 = trackMat(new THREE.MeshStandardMaterial({ color: 0x62bb53, roughness: 0.82 }));
-  const pineMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x2f7d4b, roughness: 0.88 }));
+  const leafMat1 = trackMat(
+    new THREE.MeshStandardMaterial({
+      color:
+        theme === 'lava'
+          ? 0x5c2219
+          : theme === 'christmas'
+            ? 0x1e6b45
+            : theme === 'halloween'
+              ? 0xea580c
+              : theme === 'roman'
+                ? 0x62804d
+                : theme === 'egypt'
+                  ? 0x2e8b57
+                  : 0x4ca64e,
+      roughness: 0.85,
+    })
+  );
+  const leafMat2 = trackMat(
+    new THREE.MeshStandardMaterial({
+      color:
+        theme === 'lava'
+          ? 0xd9480f
+          : theme === 'christmas'
+            ? 0xf1f7fd
+            : theme === 'halloween'
+              ? 0x7e22ce
+              : theme === 'roman'
+                ? 0x7da15b
+                : theme === 'egypt'
+                  ? 0x4caf50
+                  : 0x62bb53,
+      roughness: theme === 'christmas' ? 0.65 : 0.82,
+    })
+  );
+  const pineMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color:
+        theme === 'lava'
+          ? 0x3a1c1a
+          : theme === 'christmas'
+            ? 0x14532d
+            : theme === 'halloween'
+              ? 0x3b1d5e
+              : theme === 'roman'
+                ? 0x4a6b3d
+                : theme === 'egypt'
+                  ? 0x2e7d32
+                  : 0x2f7d4b,
+      roughness: 0.88,
+    })
+  );
 
   const addTree = (parent: THREE.Group, lx: number, lz: number, scale: number, kind: 'round' | 'pine') => {
     const t = new THREE.Group();
@@ -685,6 +869,90 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
         pad.position.set(0, 0.03, 2.0);
         pad.receiveShadow = true;
         pg.add(pad);
+      }
+    }
+
+    // --- NON-COLLIDING SIGNATURE 3D ENVIRONMENT ACCENTS (only for custom themes; default untouched!) ---
+    if (theme !== 'default' && (def.kind === 'grass' || def.kind === 'start' || def.kind === 'goal') && def.w >= 7 && def.d >= 6) {
+      const cx = def.w / 2 - 0.85;
+      const cz = def.d / 2 - 0.85;
+      const corners: Array<[number, number]> = [
+        [-cx, -cz],
+        [cx, -cz],
+      ];
+      if (theme === 'lava') {
+        const crystMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xea580c, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.2 }));
+        const crystGeo = trackGeo(new THREE.OctahedronGeometry(0.45, 0));
+        for (const [px, pz] of corners) {
+          const c = new THREE.Mesh(crystGeo, crystMat);
+          c.scale.set(0.7, 1.8, 0.7);
+          c.position.set(px, 0.65, pz);
+          pg.add(c);
+        }
+      } else if (theme === 'christmas') {
+        const giftColors = [0xdc2626, 0x16a34a];
+        const boxGeo = trackGeo(new THREE.BoxGeometry(0.65, 0.58, 0.65));
+        const ribGeo = trackGeo(new THREE.BoxGeometry(0.69, 0.6, 0.14));
+        const ribMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.7 }));
+        corners.forEach(([px, pz], ci) => {
+          const gm = trackMat(new THREE.MeshStandardMaterial({ color: giftColors[ci % 2], roughness: 0.45 }));
+          const box = new THREE.Mesh(boxGeo, gm);
+          box.position.set(px, 0.29, pz);
+          const rb1 = new THREE.Mesh(ribGeo, ribMat);
+          rb1.position.set(px, 0.29, pz);
+          const rb2 = new THREE.Mesh(ribGeo, ribMat);
+          rb2.rotation.y = Math.PI / 2;
+          rb2.position.set(px, 0.29, pz);
+          pg.add(box, rb1, rb2);
+        });
+      } else if (theme === 'halloween') {
+        const pMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.52 }));
+        const gMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        const sMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }));
+        const pGeo = trackGeo(new THREE.SphereGeometry(0.42, 12, 10));
+        const eGeo = trackGeo(new THREE.ConeGeometry(0.08, 0.14, 3));
+        const stGeo = trackGeo(new THREE.CylinderGeometry(0.05, 0.08, 0.22, 6));
+        for (const [px, pz] of corners) {
+          const pk = new THREE.Mesh(pGeo, pMat);
+          pk.scale.set(1.15, 0.85, 1.15);
+          pk.position.set(px, 0.34, pz);
+          const st = new THREE.Mesh(stGeo, sMat);
+          st.position.set(px, 0.74, pz);
+          for (const ex of [-0.14, 0.14]) {
+            const eye = new THREE.Mesh(eGeo, gMat);
+            eye.position.set(px + ex, 0.4, pz + 0.42);
+            pg.add(eye);
+          }
+          pg.add(pk, st);
+        }
+      } else if (theme === 'roman') {
+        const colMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.marbleTop, roughness: 0.32, metalness: 0.1 }));
+        const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.28, 0.32, 2.2, 12));
+        const capGeo = trackGeo(new THREE.BoxGeometry(0.84, 0.2, 0.84));
+        for (const [px, pz] of corners) {
+          const base = new THREE.Mesh(capGeo, goldTrimMat);
+          base.position.set(px, 0.1, pz);
+          const shaft = new THREE.Mesh(shaftGeo, colMat);
+          shaft.position.set(px, 1.25, pz);
+          shaft.castShadow = true;
+          const cap = new THREE.Mesh(capGeo, goldTrimMat);
+          cap.position.set(px, 2.4, pz);
+          pg.add(base, shaft, cap);
+        }
+      } else if (theme === 'egypt') {
+        const obMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.sandSide, roughness: 0.78 }));
+        const obShaftGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.32, 2.0, 4));
+        const obTipGeo = trackGeo(new THREE.ConeGeometry(0.2, 0.44, 4));
+        for (const [px, pz] of corners) {
+          const shaft = new THREE.Mesh(obShaftGeo, obMat);
+          shaft.rotation.y = Math.PI / 4;
+          shaft.position.set(px, 1.0, pz);
+          shaft.castShadow = true;
+          const tip = new THREE.Mesh(obTipGeo, goldTrimMat);
+          tip.rotation.y = Math.PI / 4;
+          tip.position.set(px, 2.22, pz);
+          pg.add(shaft, tip);
+        }
       }
     } else if (def.kind === 'stone') {
       const slab = new THREE.Mesh(
@@ -3221,7 +3489,18 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
   const cloudPuffGeo = trackGeo(new THREE.SphereGeometry(1.0, 10, 8));
   const cloudMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+      color:
+        theme === 'lava'
+          ? 0x452222
+          : theme === 'christmas'
+            ? 0xf4f9ff
+            : theme === 'halloween'
+              ? 0x3b2259
+              : theme === 'roman'
+                ? 0xfffaf0
+                : theme === 'egypt'
+                  ? 0xfde6b0
+                  : 0xffffff,
       roughness: 0.98,
       metalness: 0.0,
     })
@@ -3253,6 +3532,50 @@ export function buildLevelWorld(level: LevelDef, textures: ProceduralTextureSet)
   if (clouds.instanceColor) clouds.instanceColor.needsUpdate = true;
   clouds.computeBoundingSphere();
   group.add(clouds);
+
+  // --- DISTANT SIGNATURE BACKDROPS FOR SPECIAL THEMES ---
+  if (theme === 'lava') {
+    const magmaMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xea580c,
+      })
+    );
+    const magmaPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(520, 620)), magmaMat);
+    magmaPlane.rotation.x = -Math.PI / 2;
+    magmaPlane.position.set(0, level.fallThreshold - 1.5, -110);
+    group.add(magmaPlane);
+  } else if (theme === 'egypt') {
+    const pyrMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.82 }));
+    const pyrSpots: Array<[number, number, number, number]> = [
+      [-68, -28, -90, 34],
+      [74, -26, -110, 42],
+      [-54, -24, -175, 28],
+      [62, -26, -210, 36],
+    ];
+    for (const [px, py, pz, r] of pyrSpots) {
+      const pyr = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(r, r * 1.2, 4)), pyrMat);
+      pyr.rotation.y = Math.PI / 4;
+      pyr.position.set(px, py + r * 0.6, pz);
+      const cap = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(r * 0.22, r * 0.26, 4)), goldTrimMat);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(px, py + r * 1.07, pz);
+      group.add(pyr, cap);
+    }
+  } else if (theme === 'roman') {
+    // Distant sun-warmed marble viaduct arches silhouette
+    const colMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xeee5d5, roughness: 0.45 }));
+    for (const side of [-1, 1] as const) {
+      for (let i = 0; i < 4; i++) {
+        const px = side * (46 + (i % 2) * 8);
+        const pz = -35 - i * 48;
+        const pillar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5, 36, 5)), colMat);
+        pillar.position.set(px, -4, pz);
+        const topBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8, 3, 28)), goldTrimMat);
+        topBeam.position.set(px, 14, pz);
+        group.add(pillar, topBeam);
+      }
+    }
+  }
 
   return {
     group,
